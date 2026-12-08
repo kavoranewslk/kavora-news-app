@@ -139,13 +139,10 @@ class _AdminPageState extends State<AdminPage> {
                 )
               else ...[
                 _title(tr('overview', L)),
-                GridView.count(
-                  crossAxisCount: cols,
+                GridView(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 124),
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 1.55,
                   children: [
                     _stat(Icons.visibility_rounded, tr('views_today', L), s['views_today'], const Color(0xFF1D5FBF)),
                     _stat(Icons.insights_rounded, tr('views_7d', L), s['views_7d'], const Color(0xFF6D3FD1)),
@@ -337,9 +334,13 @@ class _AdminPageState extends State<AdminPage> {
               ),
             ],
           ),
-          Text(
-            compactCount(n),
-            style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w800, fontSize: 24),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              compactCount(n),
+              style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w800, fontSize: 24, height: 1.1),
+            ),
           ),
           if (sub != null)
             Text(

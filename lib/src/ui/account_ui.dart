@@ -271,7 +271,7 @@ class AccountCard extends StatelessWidget {
                       CircleAvatar(
                         radius: 22,
                         backgroundColor: cs.primary.withValues(alpha: .1),
-                        child: Icon(Icons.cloud_sync_outlined, color: cs.primary),
+                        child: Icon(Icons.person_outline_rounded, color: cs.primary),
                       ),
                       const SizedBox(width: 14),
                       Expanded(

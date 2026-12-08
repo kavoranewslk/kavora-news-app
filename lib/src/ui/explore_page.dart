@@ -162,14 +162,11 @@ class ExplorePageState extends State<ExplorePage> {
                     },
                   ),
                   SectionHeader(tr('categories', L)),
-                  GridView.count(
+                  GridView(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    crossAxisCount: cols,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.9,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 92),
                     children: [for (final c in categories) _CatTile(c)],
                   ),
                   if (trending.isNotEmpty) ...[
@@ -244,12 +241,12 @@ class _CatTile extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoryPage(c.key))),
             child: Stack(children: [
               Positioned(right: -10, bottom: -14, child: Icon(c.icon, size: 74, color: Colors.white.withValues(alpha: .16))),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Icon(c.icon, color: Colors.white, size: 24),
-                  Text(c.label(L), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-                ]),
+              Positioned(left: 14, top: 12, child: Icon(c.icon, color: Colors.white, size: 24)),
+              Positioned(
+                left: 14,
+                right: 10,
+                bottom: 10,
+                child: Text(c.label(L), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16, height: 1.3)),
               ),
             ]),
           ),

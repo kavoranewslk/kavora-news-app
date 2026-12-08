@@ -226,7 +226,7 @@ const Map<String, List<String>> _s = {
   'mark_breaking_hint': ['"විශේෂ පුවත් පමණක්" තෝරාගත් අයටත් ලැබේ', 'Also reaches people who chose breaking-only'],
   'alert_type': ['ලැබිය යුතු දැනුම්දීම්', 'Which alerts'],
   'alert_type_all': ['සියලු පුවත්', 'All news'],
-  'alert_type_breaking': ['විශේෂ පුවත් පමණක්', 'Breaking only'],
+  'alert_type_breaking': ['විශේෂ පමණක්', 'Breaking only'],
   'quiet_hours': ['නිහඬ කාලය', 'Quiet hours'],
   'quiet_hours_hint': ['මේ කාලයේ දැනුම්දීම් ශබ්ද නොකර ලැබේ', 'Alerts arrive silently during these hours'],
   'quiet_from': ['සිට', 'From'],
