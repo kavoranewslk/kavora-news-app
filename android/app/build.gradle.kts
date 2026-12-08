@@ -45,6 +45,13 @@ android {
         }
     }
 
+    // Compress native libraries inside the APK: much smaller download for sideloaded installs.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")

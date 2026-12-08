@@ -39,7 +39,8 @@ jobs:
             "$RUNNER_TEMP/kavora-release.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEYSTORE_PASSWORD" > android/key.properties
       - run: flutter pub get
       - name: Build APK
-        run: flutter build apk --release
+        # arm + arm64 only for the sideload APK (x86_64 lives in the AAB); libs compressed → ~half the download
+        run: flutter build apk --release --target-platform android-arm,android-arm64
       - name: Build App Bundle (Play Store ready)
         run: flutter build appbundle --release
       - name: Collect & verify
