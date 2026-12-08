@@ -55,9 +55,12 @@ android {
     buildTypes {
         release {
             signingConfig = if (hasReleaseKey) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // NOTE: R8 minify/shrink is intentionally OFF. Enabling it on a Flutter release
+            // APK obfuscates/strips the plugin registrant and material_ui classes the engine
+            // needs at startup, causing an instant native crash on open (debug never hits this).
+            // APK size is already kept small via compressed native libs + arm/arm64 only.
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
     }
 
