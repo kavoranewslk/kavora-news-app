@@ -1,5 +1,7 @@
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
@@ -30,7 +32,12 @@ class _AlertsPageState extends State<AlertsPage> {
           if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
           final list = snap.data ?? [];
           if (snap.hasError) {
-            return MessageView(icon: Icons.wifi_off_rounded, title: tr('error_load', L), action: tr('retry', L), onAction: () => setState(() => f = Api.alerts(limit: 30)));
+            return MessageView(
+              icon: Icons.wifi_off_rounded,
+              title: tr('error_load', L),
+              action: tr('retry', L),
+              onAction: () => setState(() => f = Api.alerts(limit: 30)),
+            );
           }
           if (list.isEmpty) return MessageView(icon: Icons.notifications_off_outlined, title: tr('alerts_empty', L));
           return Constrained(
@@ -50,7 +57,10 @@ class _AlertsPageState extends State<AlertsPage> {
                   ),
                   title: Text(a.title, style: const TextStyle(fontWeight: FontWeight.w700, height: 1.5)),
                   subtitle: Text([if (a.body.isNotEmpty) a.body, timeAgo(a.created, L)].join('\n'), style: TextStyle(color: cs.onSurfaceVariant, height: 1.5)),
-                  onTap: () => handleLink(context, a.url),
+                  onTap: () {
+                    unawaited(Api.alertOpened(a.id));
+                    handleLink(context, a.url);
+                  },
                 );
               },
             ),

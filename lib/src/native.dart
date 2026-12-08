@@ -22,6 +22,7 @@ class Native {
 
   /// Links to open (deep links, notification taps, widget taps).
   static Stream<String> get links => _links.stream;
+
   /// Alerts that arrived while the app was in the foreground (shown as an in-app banner).
   static Stream<Alert> get alerts => _alerts.stream;
 
@@ -42,7 +43,20 @@ class Native {
     return l;
   }
 
-  static void _emitLink(String l) {
+  /// Notification taps carry `ka=<alert id>`: count the open, then drop the marker.
+  @visibleForTesting
+  static String trackAlertLink(String l) {
+    final u = Uri.tryParse(l);
+    final id = int.tryParse(u?.queryParameters['ka'] ?? '');
+    if (u == null || id == null) return l;
+    unawaited(Api.alertOpened(id));
+    final q = Map.of(u.queryParameters)..remove('ka');
+    if (q.isNotEmpty) return u.replace(queryParameters: q).toString();
+    return '${l.split('?').first}${u.hasFragment ? '#${u.fragment}' : ''}';
+  }
+
+  static void _emitLink(String raw) {
+    final l = trackAlertLink(raw);
     if (_links.hasListener) {
       _links.add(l);
     } else {
@@ -56,7 +70,7 @@ class Native {
     try {
       final al = AppLinks();
       final first = await al.getInitialLink();
-      if (first != null) _pendingLink = first.toString();
+      if (first != null) _pendingLink = trackAlertLink(first.toString());
       al.uriLinkStream.listen((u) {
         if (u.toString() != first?.toString() || _pendingLink == null) _emitLink(u.toString());
       });
@@ -74,6 +88,12 @@ class Native {
       await _invoke('setForeground', {'value': true});
     }
     if (isDesktop) await DesktopAlerts.init();
+  }
+
+  /// Adds the `ka=<id>` open-tracking marker to an alert URL.
+  static String withAlertMarker(String url, int id) {
+    final u = url.isEmpty ? '/' : url;
+    return '$u${u.contains('?') ? '&' : '?'}ka=$id';
   }
 
   static Future<T?> _invoke<T>(String m, [Object? args]) async {
@@ -107,7 +127,14 @@ class Native {
   /// Alert type filter + quiet hours (Android background worker reads these).
   static Future<void> setAlertPrefs() {
     final s = AppState.I;
-    return _invoke('setAlertPrefs', {'kind': s.notifyKind, 'quiet': s.quiet, 'from': s.quietFrom, 'to': s.quietTo});
+    return _invoke('setAlertPrefs', {
+      'kind': s.notifyKind,
+      'quiet': s.quiet,
+      'from': s.quietFrom,
+      'to': s.quietTo,
+      'lang': s.notifyLang,
+      'cats': s.notifyCats.join(','),
+    });
   }
 
   static Future<void> pollNow() => _invoke('pollNow');
@@ -140,14 +167,17 @@ class DesktopAlerts {
     if (_hasSessionBus()) {
       // The plugin can fail inside a stream listener, outside try/catch — so guard the whole zone.
       final done = Completer<void>();
-      runZonedGuarded(() async {
-        await _initPlugin();
-        if (!done.isCompleted) done.complete();
-      }, (e, _) {
-        debugPrint('desktop notifications unavailable: $e');
-        _ready = false;
-        if (!done.isCompleted) done.complete();
-      });
+      runZonedGuarded(
+        () async {
+          await _initPlugin();
+          if (!done.isCompleted) done.complete();
+        },
+        (e, _) {
+          debugPrint('desktop notifications unavailable: $e');
+          _ready = false;
+          if (!done.isCompleted) done.complete();
+        },
+      );
       await done.future;
     }
     unawaited(poll());
@@ -157,9 +187,7 @@ class DesktopAlerts {
   static Future<void> _initPlugin() async {
     try {
       final exeDir = File(Platform.resolvedExecutable).parent.path;
-      final icon = Platform.isWindows
-          ? '$exeDir\\data\\flutter_assets\\assets\\brand\\icon.png'
-          : '$exeDir/data/flutter_assets/assets/brand/icon.png';
+      final icon = Platform.isWindows ? '$exeDir\\data\\flutter_assets\\assets\\brand\\icon.png' : '$exeDir/data/flutter_assets/assets/brand/icon.png';
       await _plugin.initialize(
         settings: InitializationSettings(
           linux: LinuxInitializationSettings(defaultActionName: 'Open', defaultIcon: FilePathLinuxIcon(icon)),
@@ -193,11 +221,13 @@ class DesktopAlerts {
       await p.setInt('alertLastId', maxId);
       if (last == 0) return; // first run: don't replay old alerts
       final s = AppState.I;
-      final fresh = items
-          .where((a) => s.notifyLang == 'all' || a.lang.isEmpty || a.lang == s.notifyLang)
-          .where((a) => s.notifyKind != 'breaking' || a.kind == 'breaking')
-          .toList()
-        ..sort((a, b) => a.id.compareTo(b.id));
+      final fresh =
+          items
+              .where((a) => s.notifyLang == 'all' || a.lang.isEmpty || a.lang == s.notifyLang)
+              .where((a) => s.notifyKind != 'breaking' || a.kind == 'breaking')
+              .where((a) => s.wantsCategory(a.category))
+              .toList()
+            ..sort((a, b) => a.id.compareTo(b.id));
       // Quiet hours: keep the in-app alert list, but skip the system pop-up.
       final popup = s.notify && _ready && !s.inQuietHours;
       for (final a in fresh.take(3)) {
@@ -211,7 +241,7 @@ class DesktopAlerts {
               linux: LinuxNotificationDetails(urgency: LinuxNotificationUrgency.critical),
               windows: WindowsNotificationDetails(),
             ),
-            payload: a.url,
+            payload: Native.withAlertMarker(a.url, a.id),
           );
         }
       }

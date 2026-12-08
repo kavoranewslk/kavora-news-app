@@ -22,7 +22,7 @@ class AdminPage extends StatefulWidget {
 
 class _AdminPageState extends State<AdminPage> {
   Map<String, dynamic>? stats;
-  List<Map<String, dynamic>> pending = [];
+  List<Map<String, dynamic>> pending = [], errors = [], scheduled = [], recentAlerts = [];
   bool loading = true;
   String? error;
 
@@ -38,11 +38,21 @@ class _AdminPageState extends State<AdminPage> {
       error = null;
     });
     try {
-      final r = await Future.wait([Account.I.adminStats(), Account.I.pendingComments()]);
+      final a = Account.I;
+      final r = await Future.wait([
+        a.adminStats(),
+        a.pendingComments(),
+        a.appErrors().catchError((_) => <Map<String, dynamic>>[]),
+        a.scheduledAlerts().catchError((_) => <Map<String, dynamic>>[]),
+        a.recentAlertStats().catchError((_) => <Map<String, dynamic>>[]),
+      ]);
       if (!mounted) return;
       setState(() {
         stats = r[0] as Map<String, dynamic>;
         pending = r[1] as List<Map<String, dynamic>>;
+        errors = r[2] as List<Map<String, dynamic>>;
+        scheduled = r[3] as List<Map<String, dynamic>>;
+        recentAlerts = r[4] as List<Map<String, dynamic>>;
       });
     } on AuthException catch (e) {
       if (mounted) setState(() => error = tr(e.key, L));
@@ -68,6 +78,56 @@ class _AdminPageState extends State<AdminPage> {
       if (mounted) setState(() => pending.insert(0, c));
       _snack(tr('action_failed', L));
     }
+  }
+
+  Future<void> _resolveError(Map<String, dynamic> e, {bool delete = false}) async {
+    setState(() => errors.removeWhere((x) => x['fingerprint'] == e['fingerprint']));
+    try {
+      await Account.I.resolveError('${e['fingerprint']}', delete: delete);
+      _snack(tr(delete ? 'error_deleted' : 'error_resolved', L));
+    } catch (_) {
+      if (mounted) setState(() => errors.insert(0, e));
+      _snack(tr('action_failed', L));
+    }
+  }
+
+  Future<void> _cancelScheduled(Map<String, dynamic> a) async {
+    final id = (a['id'] as num?)?.toInt() ?? 0;
+    setState(() => scheduled.removeWhere((x) => x['id'] == a['id']));
+    try {
+      await Account.I.cancelScheduled(id);
+      _snack(tr('schedule_cancelled', L));
+    } catch (_) {
+      if (mounted) setState(() => scheduled.insert(0, a));
+      _snack(tr('action_failed', L));
+    }
+  }
+
+  void _showError(Map<String, dynamic> e) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (d) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: .7,
+        builder: (d, sc) => ListView(
+          controller: sc,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          children: [
+            Text('${e['message']}', style: const TextStyle(fontWeight: FontWeight.w800, height: 1.4)),
+            const SizedBox(height: 8),
+            Text(
+              '${e['kind']} · ${e['platform']} · v${e['version']} · ×${e['count']} · ${e['devices']} ${tr('devices', L)}',
+              style: TextStyle(color: Theme.of(d).colorScheme.onSurfaceVariant, fontSize: 12.5),
+            ),
+            const SizedBox(height: 14),
+            SelectableText('${e['stack']}', style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5, height: 1.4)),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -112,8 +172,8 @@ class _AdminPageState extends State<AdminPage> {
             showDragHandle: true,
             builder: (_) => _AlertComposer(devices: (s?['notify_on'] as num?)?.toInt()),
           );
-          if (sent == true) {
-            _snack(tr('alert_sent', L));
+          if (sent != null) {
+            _snack(tr(sent ? 'alert_sent' : 'alert_scheduled', L));
             _load();
           }
         },
@@ -164,6 +224,8 @@ class _AdminPageState extends State<AdminPage> {
                     ),
                     _stat(Icons.people_alt_rounded, tr('accounts', L), s['users'], const Color(0xFF0E9AA7)),
                     _stat(Icons.forum_rounded, tr('pending_comments', L), s['pending_comments'], const Color(0xFFD1347A)),
+                    _stat(Icons.bug_report_rounded, tr('app_errors_24h', L), s['errors_24h'], const Color(0xFFB3261E)),
+                    _stat(Icons.schedule_send_rounded, tr('scheduled_alerts', L), s['scheduled'], const Color(0xFF1D5FBF)),
                   ],
                 ),
                 if ((s['top'] as List?)?.isNotEmpty ?? false) ...[
@@ -245,6 +307,92 @@ class _AdminPageState extends State<AdminPage> {
                         ),
                       ),
                   ]),
+                if (scheduled.isNotEmpty) ...[
+                  _title('${tr('scheduled_alerts', L)} (${scheduled.length})'),
+                  _card([
+                    for (final a in scheduled)
+                      ListTile(
+                        leading: const Icon(Icons.schedule_send_rounded, color: Color(0xFF1D5FBF)),
+                        title: Text('${a['title']}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(
+                          [
+                            _when(DateTime.tryParse('${a['send_at']}')),
+                            if (a['kind'] == 'breaking') tr('breaking', L),
+                            '${a['lang'] ?? tr('everyone', L)}',
+                          ].join(' · '),
+                        ),
+                        trailing: IconButton(
+                          tooltip: tr('cancel', L),
+                          icon: Icon(Icons.close_rounded, color: cs.error),
+                          onPressed: () => _cancelScheduled(a),
+                        ),
+                      ),
+                  ]),
+                ],
+                if (recentAlerts.isNotEmpty) ...[
+                  _title(tr('recent_alerts', L)),
+                  _card([
+                    for (final a in recentAlerts.take(8))
+                      ListTile(
+                        dense: true,
+                        leading: Icon(
+                          a['kind'] == 'breaking' ? Icons.bolt_rounded : Icons.notifications_none_rounded,
+                          color: a['kind'] == 'breaking' ? Brand.red : cs.onSurfaceVariant,
+                        ),
+                        title: Text('${a['title']}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(
+                          '${timeAgo(DateTime.tryParse('${a['created_at']}') ?? DateTime.now(), L)}'
+                          '${(a['category'] ?? '').toString().isEmpty ? '' : ' · ${catOf('${a['category']}').label(L)}'}',
+                        ),
+                        trailing: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              compactCount((a['opens'] as num?)?.toInt() ?? 0),
+                              style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w800),
+                            ),
+                            Text(tr('opens', L), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                  ]),
+                ],
+                _title('${tr('app_errors', L)} (${errors.length})'),
+                if (errors.isEmpty)
+                  _card([
+                    ListTile(
+                      leading: const Icon(Icons.verified_rounded, color: Color(0xFF0E8A5F)),
+                      title: Text(tr('no_errors', L)),
+                    ),
+                  ])
+                else
+                  _card([
+                    for (final e in errors.take(30))
+                      ListTile(
+                        onTap: () => _showError(e),
+                        leading: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: cs.errorContainer,
+                          child: Text(
+                            '${e['count']}',
+                            style: TextStyle(color: cs.onErrorContainer, fontSize: 11, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        title: Text('${e['message']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5)),
+                        subtitle: Text(
+                          '${e['platform']} · v${e['version']} · ${timeAgo(DateTime.tryParse('${e['last_seen']}') ?? DateTime.now(), L)}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        trailing: PopupMenuButton<String>(
+                          onSelected: (v) => _resolveError(e, delete: v == 'delete'),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(value: 'resolve', child: Text(tr('mark_resolved', L))),
+                            PopupMenuItem(value: 'delete', child: Text(tr('delete', L))),
+                          ],
+                        ),
+                      ),
+                  ]),
                 _title(tr('more_tools', L)),
                 _card([
                   ListTile(
@@ -273,6 +421,13 @@ class _AdminPageState extends State<AdminPage> {
         ),
       ),
     );
+  }
+
+  String _when(DateTime? t) {
+    if (t == null) return '';
+    final l = t.toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${l.year}-${two(l.month)}-${two(l.day)} ${two(l.hour)}:${two(l.minute)}';
   }
 
   Widget _title(String t) => Padding(
@@ -370,7 +525,18 @@ class _AlertComposerState extends State<_AlertComposer> {
   Article? article;
   String lang = 'si'; // 'si' | 'en' | 'all'
   bool breaking = true, busy = false;
+  DateTime? sendAt; // null = send now
   String? error;
+
+  Future<void> _pickTime() async {
+    final now = DateTime.now();
+    final d = await showDatePicker(context: context, firstDate: now, lastDate: now.add(const Duration(days: 30)), initialDate: sendAt ?? now);
+    if (d == null || !mounted) return;
+    final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(sendAt ?? now.add(const Duration(minutes: 30))));
+    if (t == null || !mounted) return;
+    final at = DateTime(d.year, d.month, d.day, t.hour, t.minute);
+    setState(() => sendAt = at.isAfter(now.add(const Duration(minutes: 1))) ? at : null);
+  }
 
   @override
   void initState() {
@@ -402,11 +568,15 @@ class _AlertComposerState extends State<_AlertComposer> {
 
   Future<void> _send() async {
     if (!(form.currentState?.validate() ?? false)) return;
+    final at = sendAt;
     final yes = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text(tr('send_alert', L)),
-        content: Text(widget.devices == null ? tr('send_alert_confirm', L) : '${tr('send_alert_confirm', L)}\n(${widget.devices} ${tr('devices', L)})'),
+        title: Text(tr(at == null ? 'send_alert' : 'schedule_alert', L)),
+        content: Text(
+          '${widget.devices == null ? tr('send_alert_confirm', L) : '${tr('send_alert_confirm', L)}\n(${widget.devices} ${tr('devices', L)})'}'
+          '${at == null ? '' : '\n\n${tr('schedule_at', L)}: ${MaterialLocalizations.of(d).formatMediumDate(at)} ${TimeOfDay.fromDateTime(at).format(d)}'}',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('cancel', L))),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('send', L))),
@@ -420,16 +590,30 @@ class _AlertComposerState extends State<_AlertComposer> {
     });
     try {
       final a = article;
-      await Account.I.sendAlert(
-        title: title.text,
-        body: body.text,
-        url: a == null ? '/' : '/news/${a.slug}',
-        lang: lang == 'all' ? null : lang,
-        breaking: breaking,
-        articleSlug: a?.slug,
-        image: a?.image,
-      );
-      if (mounted) Navigator.of(context).pop(true);
+      if (at == null) {
+        await Account.I.sendAlert(
+          title: title.text,
+          body: body.text,
+          url: a == null ? '/' : '/news/${a.slug}',
+          lang: lang == 'all' ? null : lang,
+          breaking: breaking,
+          articleSlug: a?.slug,
+          image: a?.image,
+        );
+      } else {
+        await Account.I.scheduleAlert(
+          sendAt: at,
+          title: title.text,
+          body: body.text,
+          url: a == null ? '/' : '/news/${a.slug}',
+          lang: lang == 'all' ? null : lang,
+          breaking: breaking,
+          articleSlug: a?.slug,
+          image: a?.image,
+        );
+      }
+      // true = sent now, false = scheduled.
+      if (mounted) Navigator.of(context).pop(at == null);
     } on AuthException catch (e) {
       if (mounted) setState(() => error = tr(e.key, L));
     } catch (_) {
@@ -512,6 +696,22 @@ class _AlertComposerState extends State<_AlertComposer> {
                     subtitle: Text(tr('mark_breaking_hint', L)),
                     secondary: const Icon(Icons.bolt_rounded, color: Brand.red),
                   ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.schedule_rounded),
+                    title: Text(tr(sendAt == null ? 'send_now' : 'schedule_at', L)),
+                    subtitle: sendAt == null
+                        ? Text(tr('schedule_hint', L))
+                        : Text('${MaterialLocalizations.of(context).formatMediumDate(sendAt!)} ${TimeOfDay.fromDateTime(sendAt!).format(context)}'),
+                    trailing: sendAt == null
+                        ? OutlinedButton(onPressed: busy ? null : _pickTime, child: Text(tr('schedule', L)))
+                        : IconButton(
+                            tooltip: tr('send_now', L),
+                            onPressed: busy ? null : () => setState(() => sendAt = null),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                    onTap: busy ? null : _pickTime,
+                  ),
                   if (error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -526,8 +726,8 @@ class _AlertComposerState extends State<_AlertComposer> {
                     onPressed: busy ? null : _send,
                     icon: busy
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-                        : const Icon(Icons.send_rounded),
-                    label: Text(tr('send', L), style: const TextStyle(fontWeight: FontWeight.w800)),
+                        : Icon(sendAt == null ? Icons.send_rounded : Icons.schedule_send_rounded),
+                    label: Text(tr(sendAt == null ? 'send' : 'schedule', L), style: const TextStyle(fontWeight: FontWeight.w800)),
                   ),
                   const SizedBox(height: 6),
                   Text(

@@ -221,9 +221,34 @@ class _SignInSheetState extends State<_SignInSheet> {
                     style: FilledButton.styleFrom(backgroundColor: Brand.red, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52)),
                     onPressed: busy ? null : _submit,
                     child: busy
-                        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
+                        ? const _BusyLabel()
                         : Text(tr(signUp ? 'create_account' : 'sign_in', L), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   ),
+                  if (!signUp)
+                    Align(
+                      child: TextButton(
+                        onPressed: busy
+                            ? null
+                            : () async {
+                                final done = await showPasswordResetSheet(context, email: email.text);
+                                if (done && context.mounted) Navigator.of(context).pop(true);
+                              },
+                        child: Text(tr('forgot_password', L)),
+                      ),
+                    )
+                  else ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.verified_user_outlined, size: 15, color: cs.onSurfaceVariant),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(tr('captcha_note', L), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Text(
                     tr('account_privacy', L),
@@ -380,6 +405,15 @@ class AccountCard extends StatelessWidget {
                   onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminPage())),
                 ),
               ],
+              if (!a.isAdmin) ...[
+                Divider(height: 1, color: cs.outlineVariant),
+                ListTile(
+                  leading: Icon(Icons.person_remove_outlined, color: cs.onSurfaceVariant),
+                  title: Text(tr('delete_account', L)),
+                  subtitle: Text(tr('delete_account_hint', L)),
+                  onTap: () => confirmDeleteAccount(context),
+                ),
+              ],
               Divider(height: 1, color: cs.outlineVariant),
               ListTile(
                 leading: Icon(Icons.logout_rounded, color: cs.error),
@@ -410,5 +444,244 @@ class AccountCard extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Spinner + what is happening ("Verifying you're human…").
+class _BusyLabel extends StatelessWidget {
+  const _BusyLabel();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<String?>(
+    valueListenable: Account.I.stage,
+    builder: (context, st, _) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)),
+        if (st == 'verifying') ...[
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(tr('captcha_verifying', L), style: const TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+Widget _errorBox(BuildContext context, String msg) {
+  final cs = Theme.of(context).colorScheme;
+  return Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(color: cs.errorContainer, borderRadius: BorderRadius.circular(12)),
+    child: Row(
+      children: [
+        Icon(Icons.error_outline_rounded, color: cs.onErrorContainer),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            msg,
+            style: TextStyle(color: cs.onErrorContainer, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Forgot-password flow: email → 8-digit code + new password. Returns true when signed in.
+Future<bool> showPasswordResetSheet(BuildContext context, {String email = ''}) async {
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (_) => _ResetSheet(initialEmail: email),
+  );
+  return ok == true;
+}
+
+class _ResetSheet extends StatefulWidget {
+  final String initialEmail;
+  const _ResetSheet({required this.initialEmail});
+  @override
+  State<_ResetSheet> createState() => _ResetSheetState();
+}
+
+class _ResetSheetState extends State<_ResetSheet> {
+  late final email = TextEditingController(text: widget.initialEmail.trim());
+  final code = TextEditingController(), pass = TextEditingController();
+  final form = GlobalKey<FormState>();
+  bool sent = false, busy = false, hide = true;
+  String? error;
+
+  @override
+  void dispose() {
+    email.dispose();
+    code.dispose();
+    pass.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() f) async {
+    if (busy) return;
+    setState(() => error = null);
+    if (!(form.currentState?.validate() ?? false)) return;
+    setState(() => busy = true);
+    try {
+      await f();
+    } on AuthException catch (e) {
+      if (mounted) setState(() => error = tr(e.key, L));
+    } catch (_) {
+      if (mounted) setState(() => error = tr('auth_err_generic', L));
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(22, 0, 22, 22 + bottom),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Form(
+            key: form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(tr('reset_password', L), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                Text(tr(sent ? 'reset_sent' : 'reset_intro', L), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13.5, height: 1.45)),
+                const SizedBox(height: 18),
+                TextFormField(
+                  controller: email,
+                  enabled: !busy && !sent,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: tr('email', L),
+                    prefixIcon: const Icon(Icons.alternate_email_rounded),
+                    border: const OutlineInputBorder(),
+                  ),
+                  validator: (v) => Account.validEmail(v ?? '') ? null : tr('auth_err_email', L),
+                ),
+                if (sent) ...[
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: code,
+                    enabled: !busy,
+                    keyboardType: TextInputType.number,
+                    autofillHints: const [AutofillHints.oneTimeCode],
+                    maxLength: 10,
+                    decoration: InputDecoration(
+                      labelText: tr('reset_code', L),
+                      prefixIcon: const Icon(Icons.pin_outlined),
+                      border: const OutlineInputBorder(),
+                      counterText: '',
+                    ),
+                    validator: (v) => RegExp(r'^[0-9]{6,10}$').hasMatch((v ?? '').replaceAll(' ', '')) ? null : tr('auth_err_code', L),
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: pass,
+                    enabled: !busy,
+                    obscureText: hide,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: InputDecoration(
+                      labelText: tr('new_password', L),
+                      prefixIcon: const Icon(Icons.lock_outline_rounded),
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        tooltip: tr(hide ? 'show_password' : 'hide_password', L),
+                        icon: Icon(hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        onPressed: () => setState(() => hide = !hide),
+                      ),
+                    ),
+                    validator: (v) => (v ?? '').length >= 8 ? null : tr('auth_err_weak', L),
+                  ),
+                ],
+                if (error != null) ...[const SizedBox(height: 14), _errorBox(context, error!)],
+                const SizedBox(height: 20),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: Brand.red, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52)),
+                  onPressed: busy
+                      ? null
+                      : () => _run(() async {
+                          if (!sent) {
+                            await Account.I.requestPasswordReset(email.text);
+                            if (mounted) setState(() => sent = true);
+                          } else {
+                            await Account.I.confirmPasswordReset(email.text, code.text, pass.text);
+                            if (mounted) Navigator.of(this.context).pop(true);
+                          }
+                        }),
+                  child: busy
+                      ? const _BusyLabel()
+                      : Text(tr(sent ? 'reset_save' : 'reset_send', L), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                ),
+                if (sent) TextButton(onPressed: busy ? null : () => setState(() => sent = false), child: Text(tr('reset_again', L))),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks the user to type DELETE, then permanently deletes the account.
+Future<void> confirmDeleteAccount(BuildContext context) async {
+  final ctl = TextEditingController();
+  final yes = await showDialog<bool>(
+    context: context,
+    builder: (d) => StatefulBuilder(
+      builder: (d, set) {
+        final ok = ctl.text.trim().toUpperCase() == 'DELETE';
+        return AlertDialog(
+          icon: Icon(Icons.warning_amber_rounded, color: Theme.of(d).colorScheme.error),
+          title: Text(tr('delete_account', L)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(tr('delete_account_body', L), style: const TextStyle(height: 1.5)),
+              const SizedBox(height: 14),
+              TextField(
+                controller: ctl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(labelText: tr('delete_type', L), hintText: 'DELETE', border: const OutlineInputBorder()),
+                onChanged: (_) => set(() {}),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('cancel', L))),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Theme.of(d).colorScheme.error, foregroundColor: Theme.of(d).colorScheme.onError),
+              onPressed: ok ? () => Navigator.pop(d, true) : null,
+              child: Text(tr('delete_forever', L)),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  // (The controller is left to the GC: the dialog may still be animating out.)
+  if (yes != true || !context.mounted) return;
+  try {
+    await Account.I.deleteAccount();
+    if (context.mounted) _snack(context, tr('account_deleted', L));
+  } on AuthException catch (e) {
+    if (context.mounted) _snack(context, tr(e.key, L));
+  } catch (_) {
+    if (context.mounted) _snack(context, tr('auth_err_generic', L));
   }
 }

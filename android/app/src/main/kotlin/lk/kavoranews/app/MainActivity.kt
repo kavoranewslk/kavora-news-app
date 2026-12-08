@@ -81,6 +81,11 @@ class MainActivity : FlutterActivity() {
           .putBoolean("quiet", call.argument<Boolean>("quiet") ?: false)
           .putInt("quietFrom", call.argument<Int>("from") ?: 22)
           .putInt("quietTo", call.argument<Int>("to") ?: 6)
+          .putString("notifyCats", (call.argument<String>("cats") ?: "").take(400))
+          .also { e ->
+            val lang = call.argument<String>("lang")
+            if (lang == "si" || lang == "en" || lang == "all") e.putString("notifyLang", lang)
+          }
           .apply()
         result.success(null)
       }

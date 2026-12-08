@@ -13,14 +13,19 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
+import 'captcha.dart';
 import 'config.dart';
 import 'models.dart';
+import 'secure_store.dart';
 import 'state.dart';
 
 class AuthException implements Exception {
   /// An i18n key (see `i18n.dart`, prefix `auth_err_`).
   final String key;
-  AuthException(this.key);
+
+  /// The raw server error code, when there is one.
+  final String detail;
+  AuthException(this.key, {this.detail = ''});
   @override
   String toString() => key;
 }
@@ -33,6 +38,7 @@ class Account extends ChangeNotifier {
   static const _kSession = 'auth.session';
   static const _kPending = 'auth.bmPending';
   static const _kSynced = 'auth.bmSyncedAt';
+  static const _kSettingsAt = 'auth.settingsSyncedAt';
 
   String? _access, _refresh;
   int _expiresAt = 0; // epoch seconds
@@ -44,6 +50,10 @@ class Account extends ChangeNotifier {
 
   bool get signedIn => _refresh != null && userId.isNotEmpty;
 
+  /// What a long-running auth action is doing right now (`verifying` while the
+  /// anti-bot puzzle is solved, `working` while talking to the server).
+  final ValueNotifier<String?> stage = ValueNotifier(null);
+
   /// Initials for the avatar.
   String get initials {
     final n = email.split('@').first.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
@@ -54,10 +64,19 @@ class Account extends ChangeNotifier {
 
   Future<void> init() async {
     final p = AppState.I.prefs;
-    final raw = p.getString(_kSession);
+    var raw = await SecureStore.read(_kSession);
+    final legacy = p.getString(_kSession);
+    if (legacy != null) {
+      // v2.1 kept the session in plain preferences — move it into the keystore.
+      raw ??= legacy;
+      await SecureStore.write(_kSession, legacy);
+      await p.remove(_kSession);
+    }
     final ts = p.getInt(_kSynced);
     if (ts != null) syncedAt = DateTime.fromMillisecondsSinceEpoch(ts);
     AppState.I.onSaveChanged = _onLocalSaveChanged;
+    AppState.I.onPrefsChanged = _onLocalPrefsChanged;
+    AppState.I.onHistoryChanged = _onLocalPrefsChanged;
     if (raw == null) return;
     try {
       final j = jsonDecode(raw) as Map<String, dynamic>;
@@ -70,7 +89,7 @@ class Account extends ChangeNotifier {
       // Cached admin flag only decides what to *show* while offline; the server re-checks every action.
       isAdmin = j['admin'] == true;
     } catch (_) {
-      await p.remove(_kSession);
+      await SecureStore.delete(_kSession);
       return;
     }
     // Re-verify the account and sync in the background.
@@ -81,6 +100,7 @@ class Account extends ChangeNotifier {
     try {
       await _loadMe();
       await syncBookmarks();
+      await syncSettings();
     } on AuthException catch (e) {
       if (e.key == 'auth_err_session') await _clear();
     } catch (_) {
@@ -131,13 +151,16 @@ class Account extends ChangeNotifier {
     await _afterSignIn();
   }
 
+  /// Creates an account through Kavora's own `account` service (public GoTrue
+  /// sign-up is closed). The app first solves the anti-bot puzzle.
   Future<void> signUp(String mail, String password) async {
-    final j = await _authCall('signup', {'email': mail.trim().toLowerCase(), 'password': password});
-    if (j['access_token'] == null) {
-      // Project requires email confirmation: no session yet.
-      throw AuthException('auth_err_unconfirmed');
-    }
-    await _takeSession(j);
+    final j = await _withCaptcha(
+      (captcha) =>
+          _fn({'action': 'signup', 'email': mail.trim().toLowerCase(), 'password': password, 'captcha': captcha, 'website': '', 'lang': AppState.I.lang}),
+    );
+    final session = j['session'];
+    if (session is! Map<String, dynamic> || session['access_token'] == null) throw AuthException('auth_err_generic');
+    await _takeSession(session);
     await _afterSignIn();
   }
 
@@ -145,7 +168,120 @@ class Account extends ChangeNotifier {
     try {
       await _loadMe();
     } catch (_) {}
-    unawaited(syncBookmarks(firstSync: true));
+    unawaited(syncBookmarks(firstSync: true).then((_) => syncSettings(firstSync: true)).catchError((_) {}));
+  }
+
+  // ------------------------------------------------- account service (own)
+
+  /// Test hook: overrides the HTTP call to the account service.
+  @visibleForTesting
+  static Future<(int, Map<String, dynamic>)> Function(Map<String, dynamic> body, String? bearer)? fnOverride;
+
+  static const _fnErrors = {
+    'captcha_required': 'auth_err_captcha',
+    'captcha_invalid': 'auth_err_captcha',
+    'captcha_expired': 'auth_err_captcha',
+    'captcha_used': 'auth_err_captcha',
+    'rate_limited': 'auth_err_rate',
+    'email_invalid': 'auth_err_email',
+    'weak_password': 'auth_err_weak',
+    'user_already_exists': 'auth_err_exists',
+    'email_unavailable': 'auth_err_reset_off',
+    'email_failed': 'auth_err_reset_off',
+    'code_invalid': 'auth_err_code',
+    'owner_protected': 'auth_err_protected',
+    'staff_protected': 'auth_err_protected',
+    'not_signed_in': 'auth_err_session',
+    'confirm_required': 'auth_err_generic',
+  };
+
+  Future<Map<String, dynamic>> _fn(Map<String, dynamic> body, {String? bearer}) async {
+    int status;
+    Map<String, dynamic> j = {};
+    try {
+      final o = fnOverride;
+      if (o != null) {
+        (status, j) = await o(body, bearer);
+      } else {
+        final r = await _c
+            .post(
+              Uri.parse('${K.sbUrl}/functions/v1/account'),
+              headers: {..._baseHeaders, 'Authorization': 'Bearer ${bearer ?? K.sbKey}'},
+              body: jsonEncode(body),
+            )
+            .timeout(const Duration(seconds: 30));
+        status = r.statusCode;
+        try {
+          j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
+        } catch (_) {}
+      }
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw AuthException('auth_err_network');
+    }
+    if (status >= 200 && status < 300 && j['ok'] == true) return j;
+    final err = '${j['error'] ?? ''}';
+    if (status == 429) throw AuthException('auth_err_rate');
+    throw AuthException(_fnErrors[err] ?? 'auth_err_generic', detail: err);
+  }
+
+  /// Fetches a puzzle, solves it in an isolate and runs [call]. A stale or
+  /// already-used puzzle is retried once with a fresh one.
+  Future<Map<String, dynamic>> _withCaptcha(Future<Map<String, dynamic>> Function(Map<String, dynamic> captcha) call) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        stage.value = 'verifying';
+        final c = PowChallenge.fromJson(await _fn({'action': 'challenge'}));
+        final String nonce;
+        try {
+          nonce = await solvePow(c);
+        } on StateError {
+          throw AuthException('auth_err_captcha');
+        }
+        stage.value = 'working';
+        return await call(c.solved(nonce));
+      } on AuthException catch (e) {
+        final retry = attempt == 0 && (e.detail == 'captcha_expired' || e.detail == 'captcha_used');
+        if (!retry) rethrow;
+      } finally {
+        stage.value = null;
+      }
+    }
+  }
+
+  /// Permanently deletes the signed-in account and its cloud data (bookmarks,
+  /// synced settings and history). Local bookmarks on this device are kept.
+  Future<void> deleteAccount() async {
+    if (!signedIn) throw AuthException('auth_err_session');
+    stage.value = 'working';
+    try {
+      await _fn({'action': 'delete', 'confirm': 'DELETE'}, bearer: await token());
+    } finally {
+      stage.value = null;
+    }
+    await _clear();
+  }
+
+  /// Emails an 8-digit reset code (the reply is the same whether or not the account exists).
+  Future<void> requestPasswordReset(String mail) async {
+    await _withCaptcha((captcha) => _fn({'action': 'reset_request', 'email': mail.trim().toLowerCase(), 'captcha': captcha, 'lang': AppState.I.lang}));
+  }
+
+  /// Sets a new password with the emailed code and signs in.
+  Future<void> confirmPasswordReset(String mail, String code, String password) async {
+    stage.value = 'working';
+    final Map<String, dynamic> j;
+    try {
+      j = await _fn({'action': 'reset_confirm', 'email': mail.trim().toLowerCase(), 'code': code.replaceAll(RegExp(r'\s'), ''), 'password': password});
+    } finally {
+      stage.value = null;
+    }
+    final session = j['session'];
+    if (session is Map<String, dynamic> && session['access_token'] != null) {
+      await _takeSession(session);
+      await _afterSignIn();
+    }
   }
 
   Future<void> signOut() async {
@@ -168,9 +304,10 @@ class Account extends ChangeNotifier {
     isAdmin = false;
     syncedAt = null;
     final p = AppState.I.prefs;
-    await p.remove(_kSession);
+    await SecureStore.delete(_kSession);
     await p.remove(_kPending);
     await p.remove(_kSynced);
+    await p.remove(_kSettingsAt);
     notifyListeners();
   }
 
@@ -188,7 +325,7 @@ class Account extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _persist() => AppState.I.prefs.setString(
+  Future<void> _persist() => SecureStore.write(
     _kSession,
     jsonEncode({'access': _access, 'refresh': _refresh, 'exp': _expiresAt, 'id': userId, 'email': email, 'role': role, 'admin': isAdmin}),
   );
@@ -373,6 +510,77 @@ class Account extends ChangeNotifier {
     return added;
   }
 
+  // ------------------------------------------- settings & history sync
+
+  Timer? _prefsDebounce;
+  bool _applyingRemote = false;
+
+  void _onLocalPrefsChanged() {
+    if (!signedIn || _applyingRemote) return;
+    _prefsDebounce?.cancel();
+    _prefsDebounce = Timer(const Duration(seconds: 4), () => unawaited(syncSettings(pushOnly: true).catchError((_) {})));
+  }
+
+  /// Keeps settings and reading history the same on every device of this account.
+  ///
+  /// The newest side wins for settings (compared by change time); history is a
+  /// union of both sides. The alerts on/off switch is per device and not synced.
+  Future<void> syncSettings({bool firstSync = false, bool pushOnly = false}) async {
+    if (!signedIn) return;
+    final s = AppState.I;
+    final p = s.prefs;
+    final localAt = s.prefsChangedAt;
+    if (!pushOnly) {
+      final rows = _json(await rest('GET', 'user_settings?select=settings,history,updated_at&limit=1'));
+      final row = rows is List && rows.isNotEmpty ? rows.first as Map<String, dynamic> : null;
+      if (row != null) {
+        final remoteAt = DateTime.tryParse('${row['updated_at']}')?.millisecondsSinceEpoch ?? 0;
+        final remoteSettings = row['settings'];
+        _applyingRemote = true;
+        try {
+          if (remoteSettings is Map && remoteSettings.isNotEmpty && (remoteAt > localAt || (firstSync && localAt == 0))) {
+            s.applySyncedSettings(Map<String, dynamic>.from(remoteSettings), at: remoteAt);
+          }
+          final h = row['history'];
+          if (h is List) await s.mergeHistory(h.whereType<Map<String, dynamic>>().map(Article.fromRow).toList());
+        } finally {
+          _applyingRemote = false;
+        }
+        if (remoteAt >= s.prefsChangedAt && !firstSync) {
+          await p.setInt(_kSettingsAt, DateTime.now().millisecondsSinceEpoch);
+          return;
+        }
+      }
+    }
+    final history = [
+      for (final a in s.history.take(60))
+        {
+          'slug': a.slug,
+          'title': a.title,
+          'category': a.category,
+          'image_url': a.image.length > 500 ? '' : a.image,
+          'lang': a.lang,
+          'published_at': a.published.toIso8601String(),
+        },
+    ];
+    _json(
+      await rest(
+        'POST',
+        'user_settings?on_conflict=user_id',
+        body: {
+          'user_id': userId,
+          'settings': s.syncedSettings(),
+          'history': history,
+          // The row's time is the time of the last *settings* change, so a device that never
+          // touched its settings can't overwrite another device's choices with defaults.
+          'updated_at': DateTime.fromMillisecondsSinceEpoch(s.prefsChangedAt, isUtc: true).toIso8601String(),
+        },
+        headers: {'Prefer': 'resolution=merge-duplicates,return=minimal'},
+      ),
+    );
+    await p.setInt(_kSettingsAt, DateTime.now().millisecondsSinceEpoch);
+  }
+
   // ------------------------------------------------------------ admin only
 
   void _requireAdmin() {
@@ -428,5 +636,76 @@ class Account extends ChangeNotifier {
         headers: {'Prefer': 'return=minimal'},
       ),
     );
+  }
+
+  /// App crash reports (newest first).
+  Future<List<Map<String, dynamic>>> appErrors({bool includeResolved = false}) async {
+    _requireAdmin();
+    final v = _json(
+      await rest(
+        'GET',
+        'app_errors?select=fingerprint,kind,message,stack,platform,version,count,devices,resolved,first_seen,last_seen&order=last_seen.desc&limit=100${includeResolved ? '' : '&resolved=eq.false'}',
+      ),
+    );
+    return (v as List).whereType<Map<String, dynamic>>().toList();
+  }
+
+  Future<void> resolveError(String fingerprint, {bool delete = false}) async {
+    _requireAdmin();
+    if (!RegExp(r'^[0-9a-f]{32}$').hasMatch(fingerprint)) throw ApiException('bad id');
+    if (delete) {
+      _json(await rest('DELETE', 'app_errors?fingerprint=eq.$fingerprint', headers: {'Prefer': 'return=minimal'}));
+    } else {
+      _json(await rest('PATCH', 'app_errors?fingerprint=eq.$fingerprint', body: {'resolved': true}, headers: {'Prefer': 'return=minimal'}));
+    }
+  }
+
+  /// Alerts waiting to go out (released by the server every minute).
+  Future<List<Map<String, dynamic>>> scheduledAlerts() async {
+    _requireAdmin();
+    final v = _json(await rest('GET', 'scheduled_alerts?select=id,send_at,title,body,lang,kind,url&sent_id=is.null&order=send_at.asc&limit=50'));
+    return (v as List).whereType<Map<String, dynamic>>().toList();
+  }
+
+  Future<void> scheduleAlert({
+    required DateTime sendAt,
+    required String title,
+    String body = '',
+    String url = '/',
+    String? lang,
+    bool breaking = true,
+    String? articleSlug,
+    String? image,
+  }) async {
+    _requireAdmin();
+    _json(
+      await rest(
+        'POST',
+        'scheduled_alerts',
+        body: {
+          'send_at': sendAt.toUtc().toIso8601String(),
+          'title': title.trim(),
+          'body': body.trim(),
+          'url': url.isEmpty ? '/' : url,
+          'lang': lang,
+          'kind': breaking ? 'breaking' : 'manual',
+          'article_slug': articleSlug,
+          if (image != null && image.isNotEmpty) 'image': image,
+        },
+        headers: {'Prefer': 'return=minimal'},
+      ),
+    );
+  }
+
+  Future<void> cancelScheduled(int id) async {
+    _requireAdmin();
+    _json(await rest('DELETE', 'scheduled_alerts?id=eq.$id&sent_id=is.null', headers: {'Prefer': 'return=minimal'}));
+  }
+
+  /// Recent alerts with how many people opened them.
+  Future<List<Map<String, dynamic>>> recentAlertStats() async {
+    _requireAdmin();
+    final v = _json(await rest('GET', 'app_notifications?select=id,title,kind,lang,category,opens,created_at&order=id.desc&limit=20'));
+    return (v as List).whereType<Map<String, dynamic>>().toList();
   }
 }

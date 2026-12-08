@@ -25,8 +25,7 @@ class LankaToday {
 
 class Api {
   static final http.Client _c = http.Client();
-  static const _articleCols =
-      'slug,title,summary,lang,category,image_url,image_caption,youtube_id,author_name,featured,breaking,published_at,views';
+  static const _articleCols = 'slug,title,summary,lang,category,image_url,image_caption,youtube_id,author_name,featured,breaking,published_at,views';
   static const _headers = {'apikey': K.sbKey, 'Accept': 'application/json'};
 
   static Future<dynamic> _get(Uri u, {Map<String, String>? headers, Duration timeout = const Duration(seconds: 15)}) async {
@@ -56,24 +55,22 @@ class Api {
   static String feedKey(String lang, String? cat, int offset) => 'feed|$lang|${cat ?? ''}|$offset';
 
   static Map<String, String> _feedQuery(String lang, String? cat, int offset, int limit) => {
-        'select': _articleCols,
-        'status': 'eq.published',
-        'order': 'published_at.desc',
-        'limit': '$limit',
-        'offset': '$offset',
-        if (lang != 'all') 'lang': 'eq.$lang',
-        if (cat != null) 'category': 'eq.$cat',
-      };
+    'select': _articleCols,
+    'status': 'eq.published',
+    'order': 'published_at.desc',
+    'limit': '$limit',
+    'offset': '$offset',
+    if (lang != 'all') 'lang': 'eq.$lang',
+    if (cat != null) 'category': 'eq.$cat',
+  };
 
-  static List<Article> parseArticles(dynamic v) =>
-      (v as List).whereType<Map<String, dynamic>>().map(Article.fromRow).where((a) => a.slug.isNotEmpty).toList();
+  static List<Article> parseArticles(dynamic v) => (v as List).whereType<Map<String, dynamic>>().map(Article.fromRow).where((a) => a.slug.isNotEmpty).toList();
 
   static Future<(List<Article>, bool)> feed(String lang, {String? cat, int offset = 0, int limit = K.pageSize}) =>
       cached(feedKey(lang, cat, offset), () => rest('articles', _feedQuery(lang, cat, offset, limit)), parseArticles);
 
   static Future<Article?> article(String slug) async {
-    final (list, _) = await cached('article|$slug',
-        () => rest('articles', {'select': '$_articleCols,body', 'slug': 'eq.$slug', 'limit': '1'}), parseArticles);
+    final (list, _) = await cached('article|$slug', () => rest('articles', {'select': '$_articleCols,body', 'slug': 'eq.$slug', 'limit': '1'}), parseArticles);
     return list.isEmpty ? null : list.first;
   }
 
@@ -97,13 +94,21 @@ class Api {
   }
 
   static Future<(List<Video>, bool)> videos({int limit = 60}) => cached(
-      'videos',
-      () => rest('videos', {'select': 'youtube_id,title,description,thumbnail,lang,category,featured,published_at', 'order': 'published_at.desc', 'limit': '$limit'}),
-      (v) => (v as List).whereType<Map<String, dynamic>>().map(Video.fromRow).where((x) => x.id.isNotEmpty).toList());
+    'videos',
+    () => rest('videos', {
+      'select': 'youtube_id,title,description,thumbnail,lang,category,featured,published_at',
+      'order': 'published_at.desc',
+      'limit': '$limit',
+    }),
+    (v) => (v as List).whereType<Map<String, dynamic>>().map(Video.fromRow).where((x) => x.id.isNotEmpty).toList(),
+  );
 
   static Future<List<Article>> popular(String lang) async {
-    final (list, _) = await cached('popular|$lang', () => _get(Uri.parse('${K.api}/popular?lang=${lang == 'all' ? 'si' : lang}&limit=5&days=7')),
-        (v) => parseArticles((v as Map)['data'] ?? []));
+    final (list, _) = await cached(
+      'popular|$lang',
+      () => _get(Uri.parse('${K.api}/popular?lang=${lang == 'all' ? 'si' : lang}&limit=5&days=7')),
+      (v) => parseArticles((v as Map)['data'] ?? []),
+    );
     return list;
   }
 
@@ -117,9 +122,11 @@ class Api {
   /// Returns 'approved' / 'pending', or throws with the server's message.
   static Future<String> postComment({required String slug, required String name, required String body, String? parentId, required int openedAt}) async {
     final r = await _c
-        .post(Uri.parse('${K.api}/comments'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'slug': slug, 'name': name, 'body': body, 'parent_id': parentId, 'website': '', 't': openedAt}))
+        .post(
+          Uri.parse('${K.api}/comments'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'slug': slug, 'name': name, 'body': body, 'parent_id': parentId, 'website': '', 't': openedAt}),
+        )
         .timeout(const Duration(seconds: 20));
     final j = jsonDecode(utf8.decode(r.bodyBytes)) as Map<String, dynamic>;
     if (j['ok'] != true) throw ApiException('${j['error'] ?? 'HTTP ${r.statusCode}'}');
@@ -128,21 +135,36 @@ class Api {
 
   static Future<void> countView(String slug) async {
     try {
-      await _c.post(Uri.parse('${K.sbUrl}/rest/v1/rpc/increment_view'),
-          headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode({'p_slug': slug}));
+      await _c.post(
+        Uri.parse('${K.sbUrl}/rest/v1/rpc/increment_view'),
+        headers: {..._headers, 'Content-Type': 'application/json'},
+        body: jsonEncode({'p_slug': slug}),
+      );
     } catch (_) {}
   }
 
   static Future<void> ping({required String device, required String platform, required String version, required String lang, required bool notify}) async {
-    final r = await _c.post(Uri.parse('${K.sbUrl}/rest/v1/rpc/app_ping'),
-        headers: {..._headers, 'Content-Type': 'application/json'},
-        body: jsonEncode({'p_device': device, 'p_platform': platform, 'p_version': version, 'p_lang': lang, 'p_notify': notify}));
+    final r = await _c.post(
+      Uri.parse('${K.sbUrl}/rest/v1/rpc/app_ping'),
+      headers: {..._headers, 'Content-Type': 'application/json'},
+      body: jsonEncode({'p_device': device, 'p_platform': platform, 'p_version': version, 'p_lang': lang, 'p_notify': notify}),
+    );
     if (r.statusCode >= 300) throw ApiException('ping ${r.statusCode}');
+  }
+
+  /// Counts a tap on a push alert (anonymous; feeds the admin "opens" stat).
+  static Future<void> alertOpened(int id) async {
+    if (id <= 0) return;
+    try {
+      await _c
+          .post(Uri.parse('${K.sbUrl}/rest/v1/rpc/app_alert_open'), headers: {..._headers, 'Content-Type': 'application/json'}, body: jsonEncode({'p_id': id}))
+          .timeout(const Duration(seconds: 10));
+    } catch (_) {}
   }
 
   static Future<List<Alert>> alerts({int afterId = 0, int limit = 20}) async {
     final v = await rest('app_notifications', {
-      'select': 'id,title,body,url,image,lang,kind,created_at',
+      'select': 'id,title,body,url,image,lang,kind,category,created_at',
       'order': 'id.desc',
       'limit': '$limit',
       if (afterId > 0) 'id': 'gt.$afterId',
@@ -150,7 +172,12 @@ class Api {
     return (v as List).whereType<Map<String, dynamic>>().map(Alert.fromRow).toList();
   }
 
-  static const cities = [('colombo', 'කොළඹ', 'Colombo', 6.93, 79.85), ('kandy', 'මහනුවර', 'Kandy', 7.29, 80.63), ('galle', 'ගාල්ල', 'Galle', 6.03, 80.22), ('jaffna', 'යාපනය', 'Jaffna', 9.66, 80.02)];
+  static const cities = [
+    ('colombo', 'කොළඹ', 'Colombo', 6.93, 79.85),
+    ('kandy', 'මහනුවර', 'Kandy', 7.29, 80.63),
+    ('galle', 'ගාල්ල', 'Galle', 6.03, 80.22),
+    ('jaffna', 'යාපනය', 'Jaffna', 9.66, 80.02),
+  ];
 
   static Future<LankaToday?> lankaToday() async {
     final c = await Disk.readCache('lanka');

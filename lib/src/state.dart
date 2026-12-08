@@ -28,6 +28,11 @@ class AppState extends ChangeNotifier {
   String notifyKind = 'all'; // 'all' | 'breaking'
   bool quiet = false;
   int quietFrom = 22, quietTo = 6; // hours, device local time
+  /// Alert categories to receive (empty = every category).
+  List<String> notifyCats = [];
+
+  /// When the user last changed a synced setting (epoch ms; 0 = never).
+  int prefsChangedAt = 0;
   List<String> recentSearches = [];
   bool autoUpdate = true;
   bool onboarded = false;
@@ -50,6 +55,8 @@ class AppState extends ChangeNotifier {
     quiet = _p.getBool('quiet') ?? false;
     quietFrom = (_p.getInt('quietFrom') ?? 22).clamp(0, 23);
     quietTo = (_p.getInt('quietTo') ?? 6).clamp(0, 23);
+    notifyCats = _p.getStringList('notifyCats') ?? [];
+    prefsChangedAt = _p.getInt('prefsChangedAt') ?? 0;
     recentSearches = _p.getStringList('recentSearches') ?? [];
     autoUpdate = _p.getBool('autoUpdate') ?? true;
     onboarded = _p.getBool('onboarded') ?? false;
@@ -72,30 +79,132 @@ class AppState extends ChangeNotifier {
 
   SharedPreferences get prefs => _p;
 
+  /// Set by the account layer to sync settings / history across devices.
+  void Function()? onPrefsChanged, onHistoryChanged;
+
+  void _changed() {
+    prefsChangedAt = DateTime.now().millisecondsSinceEpoch;
+    _p.setInt('prefsChangedAt', prefsChangedAt);
+    onPrefsChanged?.call();
+  }
+
+  /// Settings that follow the account to other devices.
+  Map<String, dynamic> syncedSettings() => {
+    'v': 1,
+    'lang': lang,
+    'newsLang': newsLang,
+    'theme': theme.name,
+    'textScale': textScale,
+    'notifyLang': notifyLang,
+    'notifyKind': notifyKind,
+    'notifyCats': notifyCats,
+    'quiet': quiet,
+    'quietFrom': quietFrom,
+    'quietTo': quietTo,
+    'autoUpdate': autoUpdate,
+  };
+
+  /// Applies settings that came from the cloud (validated; unknown keys ignored).
+  void applySyncedSettings(Map<String, dynamic> m, {required int at}) {
+    String? str(String k, List<String> ok) => ok.contains(m[k]) ? m[k] as String : null;
+    final l = str('lang', const ['si', 'en']);
+    if (l != null) {
+      lang = l;
+      _p.setString('lang', l);
+    }
+    final nl = str('newsLang', const ['si', 'en', 'all']);
+    if (nl != null) {
+      newsLang = nl;
+      _p.setString('newsLang', nl);
+    }
+    final th = str('theme', ThemeMode.values.map((t) => t.name).toList());
+    if (th != null) {
+      theme = ThemeMode.values.byName(th);
+      _p.setString('theme', th);
+    }
+    final ts = m['textScale'];
+    if (ts is num && ts >= .8 && ts <= 1.6) {
+      textScale = ts.toDouble();
+      _p.setDouble('textScale', textScale);
+    }
+    final al = str('notifyLang', const ['si', 'en', 'all']);
+    if (al != null) {
+      notifyLang = al;
+      _p.setString('notifyLang', al);
+    }
+    final ak = str('notifyKind', const ['all', 'breaking']);
+    if (ak != null) {
+      notifyKind = ak;
+      _p.setString('notifyKind', ak);
+    }
+    final cats = m['notifyCats'];
+    if (cats is List) {
+      notifyCats = cats.whereType<String>().where((c) => RegExp(r'^[a-z_-]{1,30}$').hasMatch(c)).take(20).toList();
+      _p.setStringList('notifyCats', notifyCats);
+    }
+    if (m['quiet'] is bool) {
+      quiet = m['quiet'] as bool;
+      _p.setBool('quiet', quiet);
+    }
+    if (m['quietFrom'] is int) {
+      quietFrom = (m['quietFrom'] as int).clamp(0, 23);
+      _p.setInt('quietFrom', quietFrom);
+    }
+    if (m['quietTo'] is int) {
+      quietTo = (m['quietTo'] as int).clamp(0, 23);
+      _p.setInt('quietTo', quietTo);
+    }
+    if (m['autoUpdate'] is bool) {
+      autoUpdate = m['autoUpdate'] as bool;
+      _p.setBool('autoUpdate', autoUpdate);
+    }
+    prefsChangedAt = at;
+    _p.setInt('prefsChangedAt', at);
+    notifyListeners();
+    onSyncedApplied?.call();
+  }
+
+  /// Called after cloud settings were applied (the native layer re-reads alert prefs).
+  void Function()? onSyncedApplied;
+
+  /// True when an alert in [category] passes the category filter.
+  bool wantsCategory(String category) => notifyCats.isEmpty || category.isEmpty || notifyCats.contains(category);
+
+  void setNotifyCats(List<String> cats) {
+    notifyCats = cats.toSet().toList();
+    _p.setStringList('notifyCats', notifyCats);
+    _changed();
+    notifyListeners();
+  }
+
   void setLang(String v) {
     if (v == lang) return;
     final followed = newsLang == (lang == 'en' ? 'all' : 'si');
     lang = v;
     _p.setString('lang', v);
     if (followed) setNewsLang(v == 'en' ? 'all' : 'si', silent: true);
+    _changed();
     notifyListeners();
   }
 
   void setNewsLang(String v, {bool silent = false}) {
     newsLang = v;
     _p.setString('newsLang', v);
+    _changed();
     if (!silent) notifyListeners();
   }
 
   void setTheme(ThemeMode m) {
     theme = m;
     _p.setString('theme', m.name);
+    _changed();
     notifyListeners();
   }
 
   void setTextScale(double v) {
     textScale = v;
     _p.setDouble('textScale', v);
+    _changed();
     notifyListeners();
   }
 
@@ -118,6 +227,7 @@ class AppState extends ChangeNotifier {
     _p.setBool('quiet', this.quiet);
     _p.setInt('quietFrom', quietFrom);
     _p.setInt('quietTo', quietTo);
+    _changed();
     notifyListeners();
   }
 
@@ -143,6 +253,7 @@ class AppState extends ChangeNotifier {
   void setAutoUpdate(bool v) {
     autoUpdate = v;
     _p.setBool('autoUpdate', v);
+    _changed();
     notifyListeners();
   }
 
@@ -213,12 +324,24 @@ class AppState extends ChangeNotifier {
     history.insert(0, a.withBody(''));
     if (history.length > 100) history = history.sublist(0, 100);
     notifyListeners();
+    onHistoryChanged?.call();
+    await Disk.writeData('history.json', history.map((e) => e.toJson()).toList());
+  }
+
+  /// Adds history read on other devices (keeps this device's order first).
+  Future<void> mergeHistory(List<Article> items) async {
+    final have = history.map((a) => a.slug).toSet();
+    final fresh = items.where((a) => a.slug.isNotEmpty && !have.contains(a.slug)).toList();
+    if (fresh.isEmpty) return;
+    history = [...history, ...fresh].take(100).toList();
+    notifyListeners();
     await Disk.writeData('history.json', history.map((e) => e.toJson()).toList());
   }
 
   Future<void> clearHistory() async {
     history = [];
     notifyListeners();
+    onHistoryChanged?.call();
     await Disk.writeData('history.json', <Object>[]);
   }
 

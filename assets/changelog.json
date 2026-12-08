@@ -1,4 +1,24 @@
 {
+  "2.2.0": {
+    "si": [
+      "Kavora හි ම ආරක්ෂක පරීක්ෂාව — නව ගිණුම් bots වලින් ආරක්ෂිතයි, පින්තූර ප්‍රශ්න නැත",
+      "මුරපදය අමතකද? — ඊමේල් කේතයකින් නව මුරපදයක්",
+      "ගිණුම සහ cloud දත්ත ඇප් එකෙන්ම සදහටම මැකීමේ හැකියාව",
+      "සැකසුම් සහ කියවූ ඉතිහාසය ඔබේ සියලු උපාංගවල එක සමානව",
+      "කාණ්ඩ අනුව දැනුම්දීම් — ඔබට අවශ්‍ය පුවත් පමණක්",
+      "ගිණුම් සැසිය උපාංගයේ ආරක්ෂිත keystore එකේ සුරැකේ",
+      "ස්වයංක්‍රීය දෝෂ වාර්තා (නිර්නාමික) — ඉක්මනින් දෝෂ නිවැරදි කිරීමට"
+    ],
+    "en": [
+      "Kavora's own bot check — new accounts are protected, no picture puzzles",
+      "Forgot password? — reset it with an emailed code",
+      "Delete your account and cloud data right from the app",
+      "Settings and reading history stay in sync across your devices",
+      "Alerts by category — only the news you care about",
+      "Your sign-in is kept in the device's secure keystore",
+      "Automatic anonymous crash reports so we can fix bugs faster"
+    ]
+  },
   "2.1.0": {
     "si": [
       "Kavora ගිණුම — ඊමේල්/මුරපදයෙන් ඇතුළු වී සුරැකි පුවත් ඕනෑම උපාංගයකින් (cloud sync)",

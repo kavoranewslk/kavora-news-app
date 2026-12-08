@@ -141,7 +141,7 @@ object KavoraNews {
   fun poll(c: Context) {
     val p = prefs(c)
     val last = p.getLong("lastId", 0L)
-    val q = "app_notifications?select=id,title,body,url,image,lang,kind,created_at&order=id.desc&limit=10" +
+    val q = "app_notifications?select=id,title,body,url,image,lang,kind,category,created_at&order=id.desc&limit=10" +
       (if (last > 0) "&id=gt.$last" else "")
     val arr = get(q)?.let { try { JSONArray(it) } catch (_: Exception) { null } } ?: return
     if (arr.length() == 0) return
@@ -159,9 +159,11 @@ object KavoraNews {
     val nl = p.getString("notifyLang", "all") ?: "all"
     val breakingOnly = p.getString("notifyKind", "all") == "breaking"
     val quiet = inQuietHours(p)
+    val cats = (p.getString("notifyCats", "") ?: "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
     items.sortedBy { it.optLong("id") }
       .filter { val l = str(it, "lang"); nl == "all" || l.isEmpty() || l == nl }
       .filter { !breakingOnly || str(it, "kind") == "breaking" }
+      .filter { val cat = str(it, "category"); cats.isEmpty() || cat.isEmpty() || cats.contains(cat) }
       .takeLast(3)
       .forEach { o ->
         val l = listener
@@ -223,7 +225,7 @@ object KavoraNews {
       .setPriority(if (silent) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_MESSAGE)
       .setAutoCancel(true)
-      .setContentIntent(openIntent(c, url, id))
+      .setContentIntent(openIntent(c, url + (if (url.contains('?')) "&" else "?") + "ka=" + o.optLong("id"), id))
     val img = str(o, "image")
     if (img.isNotEmpty()) {
       bitmap(abs(img))?.let { bm ->

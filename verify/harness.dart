@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:kavora_news/src/account.dart';
@@ -30,10 +31,11 @@ String env(String k) => Platform.environment[k] ?? '';
 Future<void> bootApp({Map<String, Object> prefs = const {}}) async {
   HttpOverrides.global = null; // real network
   SharedPreferences.setMockInitialValues({'onboarded': true, ...prefs});
+  FlutterSecureStorage.setMockInitialValues({});
   final dir = await Directory.systemTemp.createTemp('kavora-verify');
   PathProviderPlatform.instance = FakePaths(dir.path);
   await Disk.init();
-  await AppState.I.init(version: '2.1.0', platform: 'linux');
+  await AppState.I.init(version: '2.2.0', platform: 'linux');
   await Account.I.init();
 }
 
@@ -47,6 +49,26 @@ Future<void> deleteUserByEmail(String email) async {
   for (final u in users.where((u) => u['email'] == email)) {
     await http.delete(Uri.parse('${K.sbUrl}/auth/v1/admin/users/${u['id']}'), headers: h);
   }
+}
+
+Map<String, String> _svc() => {'apikey': env('SB_SERVICE'), 'Authorization': 'Bearer ${env('SB_SERVICE')}', 'Content-Type': 'application/json'};
+
+Future<List<dynamic>> serviceGet(String path) async {
+  final r = await http.get(Uri.parse('${K.sbUrl}/rest/v1/$path'), headers: _svc());
+  if (r.statusCode != 200) throw StateError('serviceGet $path: ${r.statusCode} ${r.body}');
+  return jsonDecode(r.body) as List;
+}
+
+/// Puts a table slice back exactly as it was (delete the slice, re-insert the snapshot).
+Future<void> restoreRows(String table, String filter, List<dynamic> rows, {required String conflict}) async {
+  await http.delete(Uri.parse('${K.sbUrl}/rest/v1/$table?$filter'), headers: _svc());
+  if (rows.isEmpty) return;
+  final r = await http.post(
+    Uri.parse('${K.sbUrl}/rest/v1/$table?on_conflict=$conflict'),
+    headers: {..._svc(), 'Prefer': 'resolution=merge-duplicates,return=minimal'},
+    body: jsonEncode(rows),
+  );
+  if (r.statusCode >= 300) throw StateError('restore $table: ${r.statusCode} ${r.body}');
 }
 
 Future<void> loadFonts() async {
