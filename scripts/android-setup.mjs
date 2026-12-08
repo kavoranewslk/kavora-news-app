@@ -65,8 +65,8 @@ if (!existsSync(join(GEN, "keystore.properties"))) {
     signingConfigs {
         create("release") {
             val ksFile = rootProject.file("keystore.properties")
-            val ks = java.util.Properties()
-            ks.load(java.io.FileInputStream(ksFile))
+            val ks = Properties()
+            ks.load(FileInputStream(ksFile))
             keyAlias = ks["keyAlias"] as String
             keyPassword = ks["password"] as String
             storeFile = file(ks["storeFile"] as String)
@@ -74,6 +74,9 @@ if (!existsSync(join(GEN, "keystore.properties"))) {
         }
     }`;
   g = g.replace(/^android\s*\{/m, signing);
+  for (const imp of ["import java.util.Properties", "import java.io.FileInputStream"]) {
+    if (!new RegExp("^" + imp.replace(/\./g, "\\.") + "\\s*$", "m").test(g)) g = imp + "\n" + g;
+  }
   g = g.replace('getByName("release") {', 'getByName("release") {\n            signingConfig = signingConfigs.getByName("release")');
   writeFileSync(gradleFile, g);
   console.log("release signing configured");
