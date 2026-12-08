@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/kw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/kavora_widget_bg"
+    android:paddingStart="14dp"
+    android:paddingEnd="8dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp">
+
+    <LinearLayout
+        android:id="@+id/kw_head"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:src="@drawable/kavora_logo"
+            android:contentDescription="Kavora News" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="9dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Kavora News"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <FrameLayout
+                    android:layout_width="6dp"
+                    android:layout_height="6dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/kavora_dot" />
+
+                <TextView
+                    android:id="@+id/kw_sub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="නවතම පුවත්"
+                    android:textColor="#F2B705"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/kw_refresh"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:padding="9dp"
+            android:src="@drawable/kavora_ic_refresh"
+            android:background="@drawable/kavora_round_btn"
+            android:contentDescription="Refresh" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="6dp"
+        android:layout_marginBottom="2dp"
+        android:background="#26FFFFFF" />
+
+    <TextView
+        android:id="@+id/kw_empty"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:text="Loading news…"
+        android:textColor="#9FB0C8"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <LinearLayout android:id="@+id/kw_r1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="7dp" android:paddingBottom="5dp" android:paddingEnd="6dp" android:background="@drawable/kavora_row_bg">
+        <TextView android:id="@+id/kw_m1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FF5A72" android:textSize="10sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/kw_t1" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="14sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" android:lineSpacingExtra="1dp" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/kw_r2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="7dp" android:paddingBottom="5dp" android:paddingEnd="6dp" android:background="@drawable/kavora_row_bg">
+        <TextView android:id="@+id/kw_m2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FF5A72" android:textSize="10sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/kw_t2" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#E6EBF3" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/kw_r3" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="7dp" android:paddingBottom="5dp" android:paddingEnd="6dp" android:background="@drawable/kavora_row_bg">
+        <TextView android:id="@+id/kw_m3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FF5A72" android:textSize="10sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/kw_t3" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#E6EBF3" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/kw_r4" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="7dp" android:paddingBottom="5dp" android:paddingEnd="6dp" android:background="@drawable/kavora_row_bg">
+        <TextView android:id="@+id/kw_m4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FF5A72" android:textSize="10sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/kw_t4" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#E6EBF3" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" />
+    </LinearLayout>
+</LinearLayout>

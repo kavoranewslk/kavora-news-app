@@ -41,6 +41,67 @@
     else if (e.button === 4) { e.preventDefault(); history.forward(); }
   });
 
-  function mark() { document.documentElement.classList.add("kavora-app"); }
+  // ---------------------------------------------------------------- window.KavoraApp bridge
+  // Android: native object window.KavoraNative (addJavascriptInterface).
+  // Desktop: Tauri commands (allowed for this site only, see capabilities/remote.json).
+  var subs = {};
+  window.__kavoraEmit = function (ev, data) {
+    (subs[ev] || []).slice().forEach(function (f) { try { f(data); } catch (_) {} });
+  };
+  function on(ev, cb) {
+    (subs[ev] = subs[ev] || []).push(cb);
+    return function () { subs[ev] = (subs[ev] || []).filter(function (f) { return f !== cb; }); };
+  }
+  function parse(s, d) { try { return JSON.parse(s); } catch (_) { return d; } }
+  var bridge = null;
+  function build() {
+  if (bridge) return;
+  var N = window.KavoraNative;
+  var T = window.__TAURI_INTERNALS__;
+  if (N && typeof N.info === "function") {
+    var info = parse(N.info(), {});
+    bridge = {
+      platform: "android",
+      version: info.version || "0",
+      features: info.features || ["share", "notify", "widget", "haptic"],
+      getPrefs: function () { return Promise.resolve(parse(N.getPrefs(), {})); },
+      setPrefs: function (p) { return Promise.resolve(parse(N.setPrefs(JSON.stringify(p || {})), {})); },
+      share: function (d) { try { return Promise.resolve(!!N.share(d.title || "", d.url || "", d.text || "")); } catch (_) { return Promise.resolve(false); } },
+      testNotification: function () { N.testNotification(); },
+      pinWidget: function () { try { return Promise.resolve(!!N.pinWidget()); } catch (_) { return Promise.resolve(false); } },
+      haptic: function () { try { N.haptic(); } catch (_) {} },
+      setLang: function (l) { try { N.setLang(String(l)); } catch (_) {} },
+      on: on
+    };
+  } else if (T && typeof T.invoke === "function") {
+    var ua = navigator.userAgent;
+    var inv = function (cmd, args) { return T.invoke(cmd, args || {}); };
+    bridge = {
+      platform: /Windows/.test(ua) ? "windows" : /Mac OS X/.test(ua) ? "macos" : "linux",
+      version: window.__KAVORA_VER__ || "0",
+      features: ["notify", "update"],
+      getPrefs: function () { return inv("kv_get_prefs"); },
+      setPrefs: function (p) { return inv("kv_set_prefs", { patch: p || {} }).then(function (r) { window.__kavoraEmit("prefs", r); return r; }); },
+      share: function () { return Promise.resolve(false); },
+      testNotification: function () { inv("kv_test_notification").catch(function () {}); },
+      checkUpdates: function () { inv("kv_check_updates").catch(function () {}); },
+      setLang: function (l) { inv("kv_set_lang", { lang: String(l) }).catch(function () {}); },
+      on: on
+    };
+  }
+  if (bridge) {
+    try { Object.defineProperty(window, "KavoraApp", { value: bridge, configurable: false, writable: false }); }
+    catch (_) { window.KavoraApp = bridge; }
+    if (document.documentElement) mark();
+  }
+  }
+  build();
+  if (!bridge) document.addEventListener("DOMContentLoaded", build);
+
+  function mark() {
+    var c = document.documentElement.classList;
+    c.add("kavora-app");
+    if (bridge) c.add("kavora-" + bridge.platform);
+  }
   if (document.documentElement) mark(); else document.addEventListener("DOMContentLoaded", mark);
 })();

@@ -1,6 +1,7 @@
-// Runs after `tauri android init`: brand icons, edge-to-edge insets, release signing.
+// Runs after `tauri android init`: brand icons, native code (insets, back button, deep links,
+// JS bridge, notifications, widget), release signing.
 import { readFileSync, writeFileSync, existsSync, cpSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 
 const GEN = "src-tauri/gen/android";
 const APP = join(GEN, "app");
@@ -11,45 +12,77 @@ if (!existsSync(APP)) fail("run `tauri android init` first");
 cpSync("src-tauri/icons/android", join(APP, "src/main/res"), { recursive: true });
 console.log("icons copied");
 
-// 2) MainActivity: keep content clear of the status/navigation bars and the keyboard
+// 2) Native code: MainActivity (insets, back button, deep links), JS bridge, notifications, widget
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const activity = walk(join(APP, "src/main")).find((p) => p.endsWith("MainActivity.kt"));
 if (!activity) fail("MainActivity.kt not found");
 const pkg = (readFileSync(activity, "utf8").match(/^package\s+([\w.]+)/m) || [])[1];
 if (!pkg) fail("package line not found in MainActivity.kt");
-writeFileSync(activity, `package ${pkg}
-
-import android.graphics.Color
-import android.os.Bundle
-import android.view.View
-import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-
-class MainActivity : TauriActivity() {
-  override fun onCreate(savedInstanceState: Bundle?) {
-    val navy = Color.parseColor("#0B1F3A")
-    enableEdgeToEdge(
-      statusBarStyle = SystemBarStyle.dark(navy),
-      navigationBarStyle = SystemBarStyle.dark(navy)
-    )
-    super.onCreate(savedInstanceState)
-    val root = findViewById<View>(android.R.id.content)
-    root.setBackgroundColor(navy)
-    ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-      val bars = insets.getInsets(
-        WindowInsetsCompat.Type.systemBars() or
-        WindowInsetsCompat.Type.displayCutout() or
-        WindowInsetsCompat.Type.ime()
-      )
-      v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-      WindowInsetsCompat.CONSUMED
-    }
-  }
+const ktDir = dirname(activity);
+for (const f of readdirSync("android/kotlin")) {
+  writeFileSync(join(ktDir, f), readFileSync(join("android/kotlin", f), "utf8").replaceAll("__PKG__", pkg));
 }
-`);
-console.log("MainActivity patched (" + pkg + ")");
+cpSync("android/res", join(APP, "src/main/res"), { recursive: true });
+console.log("native sources installed (" + pkg + "): " + readdirSync("android/kotlin").join(", "));
+
+// 2b) Manifest: notification permission, App Links + kavoranews:// deep links, widget receiver
+const manifestFile = join(APP, "src/main/AndroidManifest.xml");
+let mf = readFileSync(manifestFile, "utf8");
+if (!mf.includes("POST_NOTIFICATIONS")) {
+  mf = mf.replace(/(\s*)<application/, `$1<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />$1<application`);
+}
+if (!mf.includes("kavoranews")) {
+  const links = `
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="kavoranewslk.github.io" android:pathPrefix="/news/" />
+                <data android:scheme="https" android:host="kavoranewslk.github.io" android:path="/read.html" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="kavoranews" />
+            </intent-filter>`;
+  const i = mf.indexOf("</intent-filter>");
+  if (i < 0) { console.log(mf); fail("no intent-filter in AndroidManifest.xml"); }
+  mf = mf.slice(0, i + "</intent-filter>".length) + links + mf.slice(i + "</intent-filter>".length);
+}
+if (!mf.includes("HeadlinesWidget")) {
+  const receiver = `
+        <receiver android:name="${pkg}.HeadlinesWidget" android:exported="false" android:label="Kavora News">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/kavora_widget_info" />
+        </receiver>
+    </application>`;
+  if (!mf.includes("</application>")) fail("no </application> in AndroidManifest.xml");
+  mf = mf.replace("</application>", receiver.trimStart());
+}
+writeFileSync(manifestFile, mf);
+console.log("manifest patched");
+
+// 2c) Dependencies (WorkManager for background checks) + keep rules for the JS bridge
+let gd = readFileSync(join(APP, "build.gradle.kts"), "utf8");
+if (!gd.includes("androidx.work:work-runtime")) {
+  if (!/^dependencies\s*\{/m.test(gd)) fail("no dependencies block in build.gradle.kts");
+  gd = gd.replace(/^dependencies\s*\{/m, 'dependencies {\n    implementation("androidx.work:work-runtime:2.9.1")');
+  writeFileSync(join(APP, "build.gradle.kts"), gd);
+}
+const pro = join(APP, "proguard-rules.pro");
+const keep = `
+# Kavora News — JS bridge, worker and widget are used via reflection
+-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }
+-keep class ${pkg}.KavoraBridge { *; }
+-keep class ${pkg}.NewsWorker { *; }
+-keep class ${pkg}.HeadlinesWidget { *; }
+`;
+const proText = existsSync(pro) ? readFileSync(pro, "utf8") : "";
+if (!proText.includes("KavoraBridge")) writeFileSync(pro, proText + keep);
+console.log("gradle + proguard configured");
 
 // 3) Release signing from keystore.properties (written by CI from GitHub secrets)
 const gradleFile = join(APP, "build.gradle.kts");

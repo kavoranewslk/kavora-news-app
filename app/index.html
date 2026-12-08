@@ -90,6 +90,12 @@
 (function () {
   var SITE = "https://kavoranewslk.github.io/";
   var START = SITE + "?source=app";
+  // a story opened from a notification, the widget or a link (Android: native, desktop: ?open=)
+  try {
+    var pend = (window.KavoraNative && window.KavoraNative.pendingUrl && window.KavoraNative.pendingUrl()) ||
+      new URLSearchParams(location.search).get("open") || "";
+    if (pend.indexOf(SITE) === 0) START = pend;
+  } catch (e) {}
   var busy = false;
   function go() { try { localStorage.setItem("kv_visited", "1"); } catch (e) {} location.replace(START); }
   function check() {

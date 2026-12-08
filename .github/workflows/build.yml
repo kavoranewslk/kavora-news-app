@@ -246,5 +246,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RID: ${{ needs.meta.outputs.release_id }}
         run: |
+          # Stable, version-less download names (used by kavoranewslk.github.io/app.html)
+          mkdir -p stable
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RID/assets?per_page=100" --jq '.[] | [.id, .name] | @tsv' > assets.tsv
+          while IFS=$'\t' read -r id name; do
+            case "$name" in
+              *_android.apk) to=Kavora-News-Android.apk ;;
+              *_x64-setup.exe) to=Kavora-News-Windows-Setup.exe ;;
+              *_x64_en-US.msi) to=Kavora-News-Windows.msi ;;
+              *_amd64.deb) to=Kavora-News-Linux-amd64.deb ;;
+              *_arm64.deb) to=Kavora-News-Linux-arm64.deb ;;
+              *.x86_64.rpm) to=Kavora-News-Linux-x86_64.rpm ;;
+              *_amd64.AppImage) to=Kavora-News-Linux-x86_64.AppImage ;;
+              *_aarch64.AppImage) to=Kavora-News-Linux-aarch64.AppImage ;;
+              *) continue ;;
+            esac
+            if grep -q $'\t'"$to"'$' assets.tsv; then echo "exists: $to"; continue; fi
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "stable/$to"
+            curl -sSf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+              --data-binary @"stable/$to" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RID/assets?name=$to" -o /dev/null
+            echo "stable: $name -> $to"
+          done < assets.tsv
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RID" -F draft=false -f make_latest=true --jq '.html_url'
           gh api "repos/$GITHUB_REPOSITORY/releases/$RID" --jq '.assets[] | .name + "  " + (.size/1048576*10|floor/10|tostring) + " MB"' | tee -a "$GITHUB_STEP_SUMMARY"

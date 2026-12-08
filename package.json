@@ -1,7 +1,7 @@
 {
   "name": "kavora-news-app",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Kavora News apps for Android, Windows and Linux (Tauri v2)",
   "scripts": {
     "tauri": "tauri",

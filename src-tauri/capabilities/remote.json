@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "remote-site",
+  "description": "The live Kavora website may call only the app's own kv_* commands (notifications, preferences, update check).",
+  "windows": ["main"],
+  "platforms": ["linux", "windows", "macOS"],
+  "remote": { "urls": ["https://kavoranewslk.github.io/*"] },
+  "permissions": [
+    "allow-kv-info",
+    "allow-kv-get-prefs",
+    "allow-kv-set-prefs",
+    "allow-kv-set-lang",
+    "allow-kv-test-notification",
+    "allow-kv-check-updates"
+  ]
+}
