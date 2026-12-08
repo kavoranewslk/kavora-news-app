@@ -76,6 +76,8 @@ flutter:
 msix_config:
   display_name: Kavora News
   publisher_display_name: Kavora News
+  # Replace with the "Package/Identity/Publisher" value from Partner Center when publishing to the Store.
+  publisher: CN=Kavora News
   identity_name: lk.kavoranews.app
   msix_version: 2.0.0.0
   logo_path: assets/brand/desktop.png
