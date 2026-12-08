@@ -11,6 +11,9 @@ import 'package:http/http.dart' as http;
 
 import 'storage.dart';
 
+/// Set KAVORA_IMAGE_TRACE=1 to log image loading (diagnostics).
+final bool kImageTrace = Platform.environment['KAVORA_IMAGE_TRACE'] == '1';
+
 class ImageStore {
   static final http.Client _c = http.Client();
   static final Map<String, Future<Uint8List>> _inflight = {};
@@ -66,8 +69,11 @@ class CachedNetImage extends ImageProvider<CachedNetImage> {
 
   Future<ui.Codec> _codec(ImageDecoderCallback decode) async {
     final bytes = await ImageStore.get(url);
+    if (kImageTrace) debugPrint('[NetImage] got ${bytes.length} bytes $url');
     try {
-      return await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+      final c = await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+      if (kImageTrace) debugPrint('[NetImage] decoded frames=${c.frameCount} $url');
+      return c;
     } catch (e) {
       debugPrint('[NetImage] decode failed (${bytes.length} bytes) $url: $e');
       rethrow;
