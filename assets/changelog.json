@@ -1,0 +1,20 @@
+{
+  "2.0.0": {
+    "si": [
+      "සම්පූර්ණයෙන්ම අලුතින් නිර්මාණය කළ native ඇප් එක — වඩා වේගවත්, වඩා සුමට",
+      "ප්‍රධාන පුවත් carousel, බ්‍රේකිං ticker සහ 'ලංකාව අද' (කාලගුණය, ඩොලර් අගය)",
+      "පුවත් offline කියවන්න සුරකින්න, කියවූ ඉතිහාසය",
+      "ඇප් එක ඇතුළෙම වීඩියෝ බලන්න සහ අදහස් දක්වන්න",
+      "අකුරු ප්‍රමාණය වෙනස් කිරීම, අඳුරු මාදිලිය",
+      "නව යාවත්කාලීන පද්ධතිය — වෙනස්කම් සමඟ එක් ක්ලික් එකකින් update"
+    ],
+    "en": [
+      "A completely rebuilt native app — faster and smoother",
+      "Top-story carousel, breaking ticker and 'Lanka today' (weather, USD rate)",
+      "Save stories to read offline, plus reading history",
+      "Watch videos and comment right inside the app",
+      "Adjustable text size and dark mode",
+      "New updater — one-tap updates with release notes"
+    ]
+  }
+}
