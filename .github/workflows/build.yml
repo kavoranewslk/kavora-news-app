@@ -208,7 +208,8 @@ jobs:
           cp "$APK" "out/Kavora-News_${V}_android.apk"
           cp "$AAB" "out/Kavora-News_${V}_android-playstore.aab"
           if [[ "$APK" == *unsigned* ]]; then echo "::warning::APK is unsigned"; fi
-          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "out/Kavora-News_${V}_android.apk" | head -3 || true
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --print-certs "out/Kavora-News_${V}_android.apk" | grep -E "Signer #1 certificate (DN|SHA-256)" || true
           ls -la out
 
       - uses: actions/upload-artifact@v4
