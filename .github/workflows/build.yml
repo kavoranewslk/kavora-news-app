@@ -56,15 +56,18 @@ jobs:
           V: ${{ steps.v.outputs.version }}
         run: |
           sed "s/{{VERSION}}/$V/g" .github/release-notes.md > /tmp/notes.md
-          if ! gh release view "v$V" >/dev/null 2>&1; then
-            gh release create "v$V" --draft --target "$GITHUB_SHA" --title "Kavora News v$V" --notes-file /tmp/notes.md
+          ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$V" --jq .id 2>/dev/null || true)
+          if [[ -z "$ID" ]]; then
+            ID=$(gh api -X POST "repos/$GITHUB_REPOSITORY/releases" \
+                  -f tag_name="v$V" -f target_commitish="$GITHUB_SHA" -f name="Kavora News v$V" \
+                  -F body=@/tmp/notes.md -F draft=true --jq .id)
           fi
-          ID=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq ".[] | select(.tag_name==\"v$V\") | .id" | head -1)
-          [[ -n "$ID" ]] || { echo "::error::release id not found"; exit 1; }
+          [[ -n "$ID" ]] || { echo "::error::could not create release"; exit 1; }
+          echo "Release id: $ID"
           echo "id=$ID" >> "$GITHUB_OUTPUT"
 
   desktop:
-    name: ${{ matrix.name }}
+    name: ${{ matrix.name || 'Desktop' }}
     needs: meta
     strategy:
       fail-fast: false
@@ -222,7 +225,14 @@ jobs:
         if: needs.meta.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v${{ needs.meta.outputs.version }}" out/* --clobber
+          RID: ${{ needs.meta.outputs.release_id }}
+        run: |
+          for f in out/*; do
+            name=$(basename "$f")
+            curl -sSf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+              --data-binary @"$f" "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RID/assets?name=$name" -o /dev/null
+            echo "uploaded $name"
+          done
 
   publish:
     name: Publish release
@@ -233,6 +243,7 @@ jobs:
       - uses: actions/checkout@v4
       - env:
           GH_TOKEN: ${{ github.token }}
+          RID: ${{ needs.meta.outputs.release_id }}
         run: |
-          gh release edit "v${{ needs.meta.outputs.version }}" --draft=false --latest
-          gh release view "v${{ needs.meta.outputs.version }}" --json url,assets --jq '.url, (.assets[].name)'
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RID" -F draft=false -f make_latest=true --jq '.html_url'
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RID" --jq '.assets[] | .name + "  " + (.size/1048576*10|floor/10|tostring) + " MB"' | tee -a "$GITHUB_STEP_SUMMARY"
