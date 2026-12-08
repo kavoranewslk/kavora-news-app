@@ -19,11 +19,20 @@ class ImageStore {
   static final Map<String, Future<Uint8List>> _inflight = {};
   /// Tests can inject bytes for URLs (no network in widget tests).
   static Map<String, Uint8List>? overrides;
+  /// Tests can replace the network/disk loader (exercises the in-flight de-duplication path).
+  @visibleForTesting
+  static Future<Uint8List> Function(String url)? loader;
+  @visibleForTesting
+  static int get inflightCount => _inflight.length;
 
   static Future<Uint8List> get(String url) {
     final o = overrides?[url];
     if (o != null) return Future.value(o);
-    return _inflight.putIfAbsent(url, () => _load(url).whenComplete(() => _inflight.remove(url)));
+    // NB: the whenComplete callback must NOT return the removed future — whenComplete would
+    // then wait on itself forever (images downloaded but never shown).
+    return _inflight.putIfAbsent(url, () => (loader ?? _load)(url).whenComplete(() {
+          _inflight.remove(url);
+        }));
   }
 
   static Future<Uint8List> _load(String url) async {

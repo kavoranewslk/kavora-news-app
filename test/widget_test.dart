@@ -1,4 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kavora_news/src/i18n.dart';
+import 'package:kavora_news/src/net_image.dart';
 import 'package:kavora_news/src/format.dart';
 import 'package:kavora_news/src/links.dart';
 
@@ -46,5 +50,31 @@ void main() {
       expect(timeAgo(now.subtract(const Duration(minutes: 5)), 'en', now: now), contains('5'));
       expect(timeAgo(now.subtract(const Duration(hours: 3)), 'si', now: now), contains('3'));
     });
+  });
+
+  test('ImageStore completes loads and de-duplicates in-flight requests', () async {
+    var calls = 0;
+    ImageStore.loader = (url) async {
+      calls++;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      return Uint8List.fromList([1, 2, 3]);
+    };
+    addTearDown(() => ImageStore.loader = null);
+    final a = ImageStore.get('https://x/a.jpg');
+    final b = ImageStore.get('https://x/a.jpg');
+    final r = await Future.wait([a, b]).timeout(const Duration(seconds: 2));
+    expect(r[0], [1, 2, 3]);
+    expect(r[1], [1, 2, 3]);
+    expect(calls, 1);
+    expect(ImageStore.inflightCount, 0);
+    await ImageStore.get('https://x/a.jpg').timeout(const Duration(seconds: 2));
+    expect(calls, 2);
+  });
+
+  test('i18n keys used in onboarding/settings are translated', () {
+    for (final k in ['continue', 'breaking_alerts', 'enable_alerts', 'not_now', 'app_updates', 'press_back_exit']) {
+      expect(tr(k, 'si'), isNot(k));
+      expect(tr(k, 'en'), isNot(k));
+    }
   });
 }
