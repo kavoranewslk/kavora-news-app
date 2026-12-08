@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kavora_news/src/account.dart';
 import 'package:kavora_news/src/i18n.dart';
 import 'package:kavora_news/src/net_image.dart';
 import 'package:kavora_news/src/format.dart';
@@ -76,5 +77,31 @@ void main() {
       expect(tr(k, 'si'), isNot(k));
       expect(tr(k, 'en'), isNot(k));
     }
+  });
+
+  group('v2.1', () {
+    test('quiet hours wrap past midnight', () {
+      expect(isQuietHour(23, 22, 6), isTrue);
+      expect(isQuietHour(2, 22, 6), isTrue);
+      expect(isQuietHour(6, 22, 6), isFalse);
+      expect(isQuietHour(12, 22, 6), isFalse);
+      expect(isQuietHour(14, 13, 15), isTrue);
+      expect(isQuietHour(15, 13, 15), isFalse);
+      expect(isQuietHour(5, 5, 5), isFalse);
+    });
+    test('email validation', () {
+      expect(Account.validEmail('reader@example.com'), isTrue);
+      expect(Account.validEmail(' a.b+c@mail.lk '), isTrue);
+      expect(Account.validEmail('no-at-sign'), isFalse);
+      expect(Account.validEmail('a@b'), isFalse);
+      expect(Account.validEmail('a b@c.com'), isFalse);
+    });
+    test('account strings are bilingual', () {
+      for (final k in ['sign_in', 'create_account', 'auth_err_credentials', 'auth_err_session', 'admin_panel', 'quiet_hours', 'alert_type_breaking', 'recent_searches', 'send_alert']) {
+        expect(tr(k, 'si'), isNot(k));
+        expect(tr(k, 'en'), isNot(k));
+        expect(tr(k, 'si'), isNot(tr(k, 'en')));
+      }
+    });
   });
 }

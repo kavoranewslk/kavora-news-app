@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'src/account.dart';
 import 'src/native.dart';
 import 'src/state.dart';
 import 'src/storage.dart';
@@ -14,12 +15,14 @@ import 'src/ui/shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Disk.init();
-  String version = '2.0.0';
+  String version = '2.1.0';
   try {
     version = (await PackageInfo.fromPlatform()).version;
   } catch (_) {}
   await AppState.I.init(version: version, platform: Native.platformName);
+  await Account.I.init();
   unawaited(Native.init());
+  unawaited(Native.setAlertPrefs());
   if (kReleaseMode) {
     FlutterError.onError = (d) => FlutterError.presentError(d);
   }

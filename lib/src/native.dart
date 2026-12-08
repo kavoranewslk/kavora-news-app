@@ -104,6 +104,12 @@ class Native {
     return true;
   }
 
+  /// Alert type filter + quiet hours (Android background worker reads these).
+  static Future<void> setAlertPrefs() {
+    final s = AppState.I;
+    return _invoke('setAlertPrefs', {'kind': s.notifyKind, 'quiet': s.quiet, 'from': s.quietFrom, 'to': s.quietTo});
+  }
+
   static Future<void> pollNow() => _invoke('pollNow');
   static Future<void> openNotificationSettings() => _invoke('openNotificationSettings');
   static Future<void> setWidgetLang(String lang) => _invoke('setLang', {'lang': lang});
@@ -187,11 +193,16 @@ class DesktopAlerts {
       await p.setInt('alertLastId', maxId);
       if (last == 0) return; // first run: don't replay old alerts
       final s = AppState.I;
-      final fresh = items.where((a) => s.notifyLang == 'all' || a.lang.isEmpty || a.lang == s.notifyLang).toList()
+      final fresh = items
+          .where((a) => s.notifyLang == 'all' || a.lang.isEmpty || a.lang == s.notifyLang)
+          .where((a) => s.notifyKind != 'breaking' || a.kind == 'breaking')
+          .toList()
         ..sort((a, b) => a.id.compareTo(b.id));
+      // Quiet hours: keep the in-app alert list, but skip the system pop-up.
+      final popup = s.notify && _ready && !s.inQuietHours;
       for (final a in fresh.take(3)) {
         Native._alerts.add(a);
-        if (s.notify && _ready) {
+        if (popup) {
           await _plugin.show(
             id: a.id % 0x7fffffff,
             title: a.title,

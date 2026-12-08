@@ -1,4 +1,22 @@
 {
+  "2.1.0": {
+    "si": [
+      "Kavora ගිණුම — ඊමේල්/මුරපදයෙන් ඇතුළු වී සුරැකි පුවත් ඕනෑම උපාංගයකින් (cloud sync)",
+      "දැනුම්දීම් පාලනය — 'විශේෂ පුවත් පමණක්' හෝ 'සියලු පුවත්', සහ නිහඬ කාලය",
+      "වඩා හොඳ සෙවීම — මෑත සෙවීම් සහ ප්‍රතිඵල කාණ්ඩ අනුව පෙරීම",
+      "ආලෝක / අඳුරු / පද්ධති තේමා සහ කාණ්ඩ ටැබ් වැඩිදියුණු කිරීම්",
+      "Kavora කණ්ඩායම සඳහා ආරක්ෂිත පරිපාලක පුවරුව",
+      "කුඩා දෝෂ නිවැරදි කිරීම් සහ කාර්ය සාධන වැඩිදියුණු කිරීම්"
+    ],
+    "en": [
+      "Kavora account — sign in with email/password and keep saved stories on every device (cloud sync)",
+      "Alert controls — breaking-only or all news, plus quiet hours",
+      "Better search — recent searches and filter results by category",
+      "Polished Light / Dark / System themes and category tabs",
+      "Secure admin panel for the Kavora team",
+      "Bug fixes and performance improvements"
+    ]
+  },
   "2.0.0": {
     "si": [
       "සම්පූර්ණයෙන්ම අලුතින් නිර්මාණය කළ native ඇප් එක — වඩා වේගවත්, වඩා සුමට",

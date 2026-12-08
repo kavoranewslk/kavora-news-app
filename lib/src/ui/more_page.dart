@@ -9,6 +9,7 @@ import '../native.dart';
 import '../state.dart';
 import '../storage.dart';
 import '../updater.dart';
+import 'account_ui.dart';
 import 'actions.dart';
 import 'update_ui.dart';
 import 'widgets.dart';
@@ -29,7 +30,10 @@ Future<void> applyNotify(BuildContext context, bool on, {String? alertLang}) asy
     return;
   }
   s.setNotify(on, alertLang: lang);
-  if (on) Native.pollNow();
+  if (on) {
+    await Native.setAlertPrefs();
+    Native.pollNow();
+  }
 }
 
 class MorePage extends StatefulWidget {
@@ -84,6 +88,7 @@ class _MorePageState extends State<MorePage> {
             max: 760,
             child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 40), children: [
               _brandCard(context),
+              const AccountCard(),
               if (u.hasUpdate) ...[
                 const SizedBox(height: 12),
                 Material(
@@ -139,6 +144,38 @@ class _MorePageState extends State<MorePage> {
                     value: s.notifyLang,
                     options: [('si', 'සිංහල'), ('en', 'English'), ('all', tr('both', L))],
                     onChanged: (v) => applyNotify(context, true, alertLang: v),
+                  ),
+                if (s.notify)
+                  _seg<String>(
+                    context,
+                    icon: Icons.bolt_rounded,
+                    title: tr('alert_type', L),
+                    value: s.notifyKind,
+                    options: [('all', tr('alert_type_all', L)), ('breaking', tr('alert_type_breaking', L))],
+                    onChanged: (v) {
+                      s.setAlertPrefs(kind: v);
+                      Native.setAlertPrefs();
+                    },
+                  ),
+                if (s.notify)
+                  SwitchListTile(
+                    secondary: const Icon(Icons.bedtime_outlined),
+                    title: Text(tr('quiet_hours', L)),
+                    subtitle: Text(s.quiet ? '${_hh(s.quietFrom)} – ${_hh(s.quietTo)} · ${tr('quiet_hours_hint', L)}' : tr('quiet_hours_hint', L)),
+                    value: s.quiet,
+                    onChanged: (v) {
+                      s.setAlertPrefs(quiet: v);
+                      Native.setAlertPrefs();
+                    },
+                  ),
+                if (s.notify && s.quiet)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: Row(children: [
+                      Expanded(child: _hourButton(context, tr('quiet_from', L), s.quietFrom, (h) => s.setAlertPrefs(from: h))),
+                      const SizedBox(width: 12),
+                      Expanded(child: _hourButton(context, tr('quiet_to', L), s.quietTo, (h) => s.setAlertPrefs(to: h))),
+                    ]),
                   ),
               ]),
               _group(tr('appearance', L), [
@@ -230,6 +267,29 @@ class _MorePageState extends State<MorePage> {
       ),
     );
   }
+
+  static String _hh(int h) => '${h.toString().padLeft(2, '0')}:00';
+
+  Widget _hourButton(BuildContext context, String label, int hour, ValueChanged<int> onPicked) => OutlinedButton(
+        style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+        onPressed: () async {
+          final t = await showTimePicker(
+            context: context,
+            initialTime: TimeOfDay(hour: hour, minute: 0),
+            helpText: label,
+            initialEntryMode: TimePickerEntryMode.dial,
+          );
+          if (t != null) {
+            onPicked(t.hour);
+            await Native.setAlertPrefs();
+          }
+        },
+        child: Column(children: [
+          Text(label, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          const SizedBox(height: 2),
+          Text(_hh(hour), style: const TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w800, fontSize: 18)),
+        ]),
+      );
 
   Widget _brandCard(BuildContext context) => Container(
         margin: const EdgeInsets.only(top: 8),
