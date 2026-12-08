@@ -11,7 +11,7 @@ class ArticleDest extends Dest {
   final String slug;
   const ArticleDest(this.slug);
   @override
-  bool operator ==(Object o) => o is ArticleDest && o.slug == slug;
+  bool operator ==(Object other) => other is ArticleDest && other.slug == slug;
   @override
   int get hashCode => slug.hashCode;
   @override
@@ -23,7 +23,7 @@ class TabDest extends Dest {
   final String? category;
   const TabDest(this.tab, {this.category});
   @override
-  bool operator ==(Object o) => o is TabDest && o.tab == tab && o.category == category;
+  bool operator ==(Object other) => other is TabDest && other.tab == tab && other.category == category;
   @override
   int get hashCode => Object.hash(tab, category);
   @override
@@ -34,7 +34,7 @@ class ExternalDest extends Dest {
   final Uri uri;
   const ExternalDest(this.uri);
   @override
-  bool operator ==(Object o) => o is ExternalDest && o.uri == uri;
+  bool operator ==(Object other) => other is ExternalDest && other.uri == uri;
   @override
   int get hashCode => uri.hashCode;
 }

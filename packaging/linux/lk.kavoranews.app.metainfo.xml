@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>lk.kavoranews.app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>Kavora News</name>
+  <name xml:lang="si">කවෝරා නිවුස්</name>
+  <summary>Sri Lanka's trusted news in Sinhala and English</summary>
+  <summary xml:lang="si">ශ්‍රී ලංකාවේ විශ්වාසනීය පුවත්</summary>
+  <developer id="lk.kavoranews">
+    <name>Kavora News</name>
+  </developer>
+  <description>
+    <p>Kavora News brings you the latest news from Sri Lanka and the world in Sinhala and English — local, politics, business, sports, technology, entertainment and health.</p>
+    <ul>
+      <li>Breaking news alerts</li>
+      <li>Save stories to read offline</li>
+      <li>Kavora News TV videos</li>
+      <li>Dark mode and adjustable text size</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">lk.kavoranews.app.desktop</launchable>
+  <url type="homepage">https://kavoranewslk.github.io</url>
+  <url type="contact">mailto:kavoranewslkofficial@gmail.com</url>
+  <content_rating type="oars-1.1" />
+  <categories>
+    <category>News</category>
+  </categories>
+  <provides>
+    <binary>kavora-news</binary>
+  </provides>
+  <releases>
+    <release version="@VERSION@" date="@DATE@" />
+  </releases>
+</component>

@@ -120,13 +120,6 @@ class AppState extends ChangeNotifier {
 
   bool isSaved(String slug) => saved.any((a) => a.slug == slug);
 
-  /// The saved (offline) copy of an article, if any.
-  Article? savedCopy(String slug) {
-    for (final a in saved) {
-      if (a.slug == slug) return a;
-    }
-    return null;
-  }
 
   Future<void> toggleSave(Article a) async {
     if (isSaved(a.slug)) {

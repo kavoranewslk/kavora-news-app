@@ -44,9 +44,9 @@ class HomePageState extends State<HomePage> {
   }
 
   @override
-  void didUpdateWidget(HomePage old) {
-    super.didUpdateWidget(old);
-    if (old.category != widget.category) _bind();
+  void didUpdateWidget(HomePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.category != widget.category) _bind();
   }
 
   void _bind() {

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- path_provider getTemporaryDirectory() == cacheDir; the updater downloads to cacheDir/updates -->
+    <cache-path name="updates" path="updates/" />
+</paths>

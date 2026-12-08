@@ -31,7 +31,7 @@ Future<void> shareArticle(BuildContext context, Article a) async {
       sharePositionOrigin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
     ));
   } catch (_) {
-    await copyText(context, a.url);
+    if (context.mounted) await copyText(context, a.url);
   }
 }
 

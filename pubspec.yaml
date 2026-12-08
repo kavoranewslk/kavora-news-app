@@ -27,7 +27,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  flutter_launcher_icons: ^0.14.4
+  msix: ^3.18.0
 
 flutter:
   uses-material-design: true
@@ -71,3 +71,21 @@ flutter:
           weight: 800
         - asset: assets/fonts/Inter-900.ttf
           weight: 900
+
+# Microsoft Store package (store-ready; built by CI as an artifact, not published yet).
+msix_config:
+  display_name: Kavora News
+  publisher_display_name: Kavora News
+  identity_name: lk.kavoranews.app
+  msix_version: 2.0.0.0
+  logo_path: assets/brand/desktop.png
+  languages: si-LK, en-US
+  capabilities: internetClient
+  protocol_activation: kavoranews
+  app_uri_handler_hosts: kavoranewslk.github.io
+  toast_activator:
+    clsid: 5b0a7c1e-3c55-4f43-9a51-6a8c0f2b7d19
+    arguments: "-ToastActivated"
+    display_name: Kavora News
+  store: true
+  build_windows: false

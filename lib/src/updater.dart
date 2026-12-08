@@ -244,8 +244,7 @@ class Updater extends ChangeNotifier {
         await f.copy(tmp.path);
         await Process.run('chmod', ['755', tmp.path]);
         await tmp.rename(target);
-        await Process.start(target, [], mode: ProcessStartMode.detached);
-        exit(0);
+        await _relaunch(target);
       case InstallKind.deb:
       case InstallKind.rpm:
         final cmd = k == InstallKind.deb
@@ -261,11 +260,17 @@ class Updater extends ChangeNotifier {
               : 'sudo dnf upgrade --refresh kavora-news';
           throw StateError('pkexec');
         }
-        await Process.start('/usr/bin/kavora-news', [], mode: ProcessStartMode.detached);
-        exit(0);
+        await _relaunch('/usr/bin/kavora-news');
       case InstallKind.unsupported:
         throw UnsupportedError('unsupported');
     }
+  }
+
+  /// Linux is single-instance (GApplication), so start the new copy only after this one exits.
+  static Future<Never> _relaunch(String exe) async {
+    final q = "'${exe.replaceAll("'", "'\\''")}'";
+    await Process.start('sh', ['-c', 'sleep 1.5; exec $q'], mode: ProcessStartMode.detached);
+    exit(0);
   }
 }
 

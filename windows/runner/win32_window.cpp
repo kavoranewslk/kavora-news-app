@@ -187,6 +187,15 @@ Win32Window::MessageHandler(HWND hwnd,
       }
       return 0;
 
+    case WM_GETMINMAXINFO: {
+      // Minimum window size (logical 380 x 560) so the layout never breaks.
+      auto info = reinterpret_cast<MINMAXINFO*>(lparam);
+      const double dpi_scale = ::GetDpiForWindow(hwnd) / 96.0;
+      info->ptMinTrackSize.x = static_cast<LONG>(380 * dpi_scale);
+      info->ptMinTrackSize.y = static_cast<LONG>(560 * dpi_scale);
+      return 0;
+    }
+
     case WM_DPICHANGED: {
       auto newRectSize = reinterpret_cast<RECT*>(lparam);
       LONG newWidth = newRectSize->right - newRectSize->left;

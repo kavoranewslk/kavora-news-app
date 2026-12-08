@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Kavora News
+GenericName=News
+GenericName[si]=පුවත්
+Comment=Sri Lanka's trusted news in Sinhala and English
+Comment[si]=ශ්‍රී ලංකාවේ විශ්වාසනීය පුවත් — සිංහලෙන් සහ ඉංග්‍රීසියෙන්
+Exec=kavora-news %u
+Icon=kavora-news
+Terminal=false
+Categories=Network;News;
+Keywords=news;sri lanka;sinhala;lanka;kavora;පුවත්;
+MimeType=x-scheme-handler/kavoranews;
+StartupNotify=true
+StartupWMClass=lk.kavoranews.app
