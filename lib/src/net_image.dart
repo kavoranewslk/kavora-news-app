@@ -66,7 +66,12 @@ class CachedNetImage extends ImageProvider<CachedNetImage> {
 
   Future<ui.Codec> _codec(ImageDecoderCallback decode) async {
     final bytes = await ImageStore.get(url);
-    return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+    try {
+      return await decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+    } catch (e) {
+      debugPrint('[NetImage] decode failed (${bytes.length} bytes) $url: $e');
+      rethrow;
+    }
   }
 
   @override
@@ -82,6 +87,7 @@ class NetImage extends StatelessWidget {
   final double? width, height;
   final int? decodeWidth;
   final BorderRadius? radius;
+  static final Set<String> _logged = {};
   const NetImage(this.url, {super.key, this.fit = BoxFit.cover, this.width, this.height, this.decodeWidth, this.radius});
 
   @override
@@ -117,7 +123,10 @@ class NetImage extends StatelessWidget {
         frameBuilder: (ctx, img, frame, sync) => sync
             ? img
             : AnimatedSwitcher(duration: const Duration(milliseconds: 280), child: frame == null ? ph : img),
-        errorBuilder: (ctx, e, s) => ph,
+        errorBuilder: (ctx, e, s) {
+          if (_logged.add(url)) debugPrint('[NetImage] $url → $e');
+          return ph;
+        },
       );
     }
     return radius == null ? child : ClipRRect(borderRadius: radius!, child: child);

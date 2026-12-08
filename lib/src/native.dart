@@ -121,7 +121,34 @@ class DesktopAlerts {
   static Timer? _timer;
   static bool _ready = false;
 
+  /// Linux notifications need a D-Bus session bus (missing in some minimal/kiosk sessions).
+  static bool _hasSessionBus() {
+    if (!Platform.isLinux) return true;
+    final env = Platform.environment;
+    if ((env['DBUS_SESSION_BUS_ADDRESS'] ?? '').isNotEmpty) return true;
+    final rt = env['XDG_RUNTIME_DIR'];
+    return rt != null && File('$rt/bus').existsSync();
+  }
+
   static Future<void> init() async {
+    if (_hasSessionBus()) {
+      // The plugin can fail inside a stream listener, outside try/catch — so guard the whole zone.
+      final done = Completer<void>();
+      runZonedGuarded(() async {
+        await _initPlugin();
+        if (!done.isCompleted) done.complete();
+      }, (e, _) {
+        debugPrint('desktop notifications unavailable: $e');
+        _ready = false;
+        if (!done.isCompleted) done.complete();
+      });
+      await done.future;
+    }
+    unawaited(poll());
+    _timer = Timer.periodic(const Duration(minutes: 10), (_) => poll());
+  }
+
+  static Future<void> _initPlugin() async {
     try {
       final exeDir = File(Platform.resolvedExecutable).parent.path;
       final icon = Platform.isWindows
@@ -146,8 +173,6 @@ class DesktopAlerts {
     } catch (e) {
       debugPrint('desktop notifications unavailable: $e');
     }
-    unawaited(poll());
-    _timer = Timer.periodic(const Duration(minutes: 10), (_) => poll());
   }
 
   static Future<void> requestPermission() async {}

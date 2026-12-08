@@ -131,6 +131,22 @@ const Map<String, List<String>> _s = {
   'clear_history': ['ඉතිහාසය මකන්න', 'Clear history'],
   'temp': ['උෂ්ණත්වය', 'Temperature'],
   'usd_rate': ['ඩොලරය', 'US Dollar'],
+  'continue': ['ඉදිරියට', 'Continue'],
+  'breaking_alerts': ['වැදගත් පුවත් දැනුම්දීම්', 'Breaking news alerts'],
+  'onboard_notify': ['වැදගත් පුවතක් පළ වූ විගසම දැනුම්දීමක් ලබාගන්න. ඕනෑම වෙලාවක සැකසුම් වලින් නවත්වන්න පුළුවන්.', 'Get notified the moment big news breaks. You can turn this off any time in Settings.'],
+  'enable_alerts': ['දැනුම්දීම් සක්‍රිය කරන්න', 'Turn on alerts'],
+  'not_now': ['දැන් නොවේ', 'Not now'],
+  'update_check_failed': ['Update පරීක්ෂා කිරීමට නොහැකි විය. අන්තර්ජාලය පරීක්ෂා කරන්න.', 'Couldn\'t check for updates. Check your connection.'],
+  'tap_to_update': ['Update කිරීමට ඔබන්න', 'Tap to update'],
+  'breaking_alerts_hint': ['වැදගත් පුවත් පළ වූ විට දැනුම් දෙන්න', 'Notify me when big news breaks'],
+  'alert_language': ['දැනුම්දීම් භාෂාව', 'Alert language'],
+  'add_widget': ['Home screen widget එක එක් කරන්න', 'Add home screen widget'],
+  'add_widget_hint': ['නවතම සිරස්තල home screen එකෙන්ම', 'Latest headlines right on your home screen'],
+  'app_updates': ['App updates', 'App updates'],
+  'auto_check': ['Updates ස්වයංක්‍රීයව පරීක්ෂා කරන්න', 'Check for updates automatically'],
+  'licenses': ['විවෘත මූලාශ්‍ර බලපත්‍ර', 'Open-source licences'],
+  'made_in_lk': ['ශ්‍රී ලංකාවේ නිපදවන ලදී 🇱🇰', 'Made in Sri Lanka 🇱🇰'],
+  'press_back_exit': ['පිටවීමට නැවත ඔබන්න', 'Press back again to exit'],
 };
 
 String tr(String key, String lang) {
