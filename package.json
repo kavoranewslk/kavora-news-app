@@ -1,0 +1,14 @@
+{
+  "name": "kavora-news-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Kavora News apps for Android, Windows and Linux (Tauri v2)",
+  "scripts": {
+    "tauri": "tauri",
+    "icons": "node scripts/make-icons.mjs",
+    "set-version": "node scripts/set-version.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

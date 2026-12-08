@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Kavora News</title>
+<style>
+  :root{--navy:#0B1F3A;--red:#C8102E;--gold:#F2B705}
+  *{box-sizing:border-box;margin:0}
+  html,body{height:100%}
+  body{background:radial-gradient(120% 90% at 30% 20%,#163A6E 0%,#0B1F3A 55%,#06121F 100%);color:#fff;
+       font-family:"Noto Sans Sinhala","Iskoola Pota","Segoe UI",Roboto,system-ui,sans-serif;
+       display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;-webkit-user-select:none}
+  .wrap{display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px;text-align:center}
+  .logo{width:132px;height:auto;filter:drop-shadow(0 10px 30px rgba(0,0,0,.45));animation:pop .6s cubic-bezier(.2,.9,.3,1.3)}
+  h1{font-size:30px;letter-spacing:.5px;font-weight:800}
+  h1 span{background:var(--red);padding:2px 10px;border-radius:6px;margin-left:6px}
+  .tag{opacity:.8;font-size:15px}
+  .bar{width:180px;height:4px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;margin-top:6px}
+  .bar i{display:block;width:40%;height:100%;background:linear-gradient(90deg,var(--red),var(--gold));border-radius:4px;animation:slide 1.1s ease-in-out infinite}
+  .off{display:none;flex-direction:column;align-items:center;gap:12px;margin-top:4px}
+  .off p{opacity:.9;line-height:1.6;font-size:15px}
+  button{font:inherit;font-weight:700;color:#fff;background:var(--red);border:0;border-radius:999px;padding:11px 26px;cursor:pointer;box-shadow:0 6px 18px rgba(200,16,46,.4)}
+  button:active{transform:scale(.97)}
+  body.offline .bar{display:none} body.offline .off{display:flex}
+  @keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 200" role="img" aria-label="Kavora News">
+  <g transform="translate(2 0)">
+  <defs>
+    <radialGradient id="i-globe" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#2F64B0"/>
+      <stop offset=".55" stop-color="#16335F"/>
+      <stop offset="1" stop-color="#06121F"/>
+    </radialGradient>
+    <linearGradient id="i-ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E3253F"/>
+      <stop offset="1" stop-color="#C8102E"/>
+    </linearGradient>
+    <clipPath id="i-clip"><circle cx="100" cy="105" r="68"/></clipPath>
+    <clipPath id="i-front"><rect x="-20" y="120" width="240" height="80"/></clipPath>
+  </defs>
+  <!-- orbit (back) -->
+  <g transform="rotate(-24 100 120)">
+    <ellipse cx="100" cy="123.5" rx="94" ry="28" fill="none" stroke="#8E0B20" stroke-width="9"/>
+    <ellipse cx="100" cy="120" rx="94" ry="28" fill="none" stroke="url(#i-ring)" stroke-width="8"/>
+  </g>
+  <!-- globe -->
+  <circle cx="100" cy="105" r="68" fill="url(#i-globe)"/>
+  <g clip-path="url(#i-clip)" fill="none" stroke="#5B8BD0" stroke-opacity=".35" stroke-width="1.6">
+    <ellipse cx="100" cy="105" rx="24" ry="68"/>
+    <ellipse cx="100" cy="105" rx="48" ry="68"/>
+    <line x1="100" y1="35" x2="100" y2="175"/>
+    <path d="M28 105h144"/>
+    <path d="M34 78q66 -14 132 0"/>
+    <path d="M34 132q66 14 132 0"/>
+    <path d="M50 55q50 -10 100 0"/>
+    <path d="M50 155q50 10 100 0"/>
+  </g>
+  <circle cx="100" cy="105" r="68" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/>
+  
+  <path d="M58.081395348837205 0.0H87.55232558139535L60.985465116279066 30.438953488372093L88.09011627906976 74.0H60.01744186046511L44.63662790697674 46.895348837209305L31.729651162790695 57.43604651162791V74.0H7.959302325581395V0.0H31.729651162790695V31.622093023255815Z" transform="translate(49.98 68.00)" fill="#fff"/>
+  <!-- orbit (front) -->
+  <g transform="rotate(-24 100 120)" clip-path="url(#i-front)">
+    <ellipse cx="100" cy="123.5" rx="94" ry="28" fill="none" stroke="#8E0B20" stroke-width="9"/>
+    <ellipse cx="100" cy="120" rx="94" ry="28" fill="none" stroke="url(#i-ring)" stroke-width="8"/>
+  </g>
+  <!-- signal -->
+  <g fill="none" stroke="#F2B705" stroke-width="5.5" stroke-linecap="round">
+    <path d="M160 32a16 16 0 0 1 16 16"/>
+    <path d="M160 20a28 28 0 0 1 28 28"/>
+    <path d="M160 8a40 40 0 0 1 40 40"/>
+  </g></g>
+</svg>
+
+  <h1>KAVORA<span>NEWS</span></h1>
+  <div class="tag">ශ්‍රී ලංකාවේ නවතම පුවත් · Sri Lanka's latest news</div>
+  <div class="bar"><i></i></div>
+  <div class="off">
+    <p>අන්තර්ජාල සම්බන්ධතාවය නැත.<br>No internet connection.</p>
+    <button id="retry">නැවත උත්සාහ කරන්න · Retry</button>
+  </div>
+</main>
+<script>
+(function () {
+  var SITE = "https://kavoranewslk.github.io/";
+  var START = SITE + "?source=app";
+  var busy = false;
+  function go() { try { localStorage.setItem("kv_visited", "1"); } catch (e) {} location.replace(START); }
+  function check() {
+    if (busy) return; busy = true;
+    document.body.classList.remove("offline");
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var t = setTimeout(function () { ctrl && ctrl.abort(); }, 9000);
+    fetch(SITE + "manifest.webmanifest?ping=" + Date.now(), { mode: "no-cors", cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then(function () { clearTimeout(t); go(); })
+      .catch(function () {
+        clearTimeout(t); busy = false;
+        var visited = false; try { visited = localStorage.getItem("kv_visited") === "1"; } catch (e) {}
+        // the site's service worker can serve cached pages offline once it has been visited
+        if (visited) return go();
+        document.body.classList.add("offline");
+      });
+  }
+  document.getElementById("retry").addEventListener("click", function () { busy = false; check(); });
+  window.addEventListener("online", function () { busy = false; check(); });
+  setTimeout(check, 350);
+})();
+</script>
+</body>
+</html>
