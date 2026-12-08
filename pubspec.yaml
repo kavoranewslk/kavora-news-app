@@ -1,7 +1,7 @@
 name: kavora_news
 description: "Kavora News — Sri Lanka news in Sinhala and English"
 publish_to: 'none'
-version: 2.2.0+2020000
+version: 2.3.0+2030000
 
 environment:
   sdk: ^3.14.0
@@ -23,6 +23,7 @@ dependencies:
   material_ui: ^1.13.0
   webview_flutter_android: ^4.14.1
   flutter_secure_storage: ^11.2.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

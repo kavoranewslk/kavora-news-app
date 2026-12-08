@@ -1,4 +1,20 @@
 {
+  "2.3.0": {
+    "si": [
+      "Kavora Studio දැන් ඇප් එක ඇතුළේම — පුවත් ලියන්න, සංස්කරණය කරන්න, කාලසටහන්ගත කරන්න, පළ කරන්න (owner ගිණුමට පමණි)",
+      "ජංගම දුරකථනයෙන්ම ප්‍රධාන රූපය — ගැලරිය, කැමරාව හෝ රූප පුස්තකාලයෙන්",
+      "පළ කළ වහාම දැනුම්දීමක් යැවීමේ හැකියාව",
+      "YouTube නාලිකා කළමනාකරු — සිරස්තල, විස්තර, tags, දෘශ්‍යතාව සහ thumbnail වෙනස් කිරීම",
+      "YouTube විශ්ලේෂණ, ස්වයංක්‍රීය නීති සහ ක්‍රියා ලොගය"
+    ],
+    "en": [
+      "Kavora Studio inside the app — write, edit, schedule and publish stories (owner account only)",
+      "Cover images straight from the phone — gallery, camera or the media library",
+      "Send a push alert right after publishing",
+      "YouTube channel manager — edit titles, descriptions, tags, visibility and thumbnails",
+      "YouTube analytics, automation rules and the activity log"
+    ]
+  },
   "2.2.0": {
     "si": [
       "Kavora හි ම ආරක්ෂක පරීක්ෂාව — නව ගිණුම් bots වලින් ආරක්ෂිතයි, පින්තූර ප්‍රශ්න නැත",

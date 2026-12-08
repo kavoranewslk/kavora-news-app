@@ -34,7 +34,9 @@ class Account extends ChangeNotifier {
   Account._();
   static final Account I = Account._();
 
-  static final http.Client _c = http.Client();
+  /// Shared HTTP client (Account + Studio). Tests swap in a `MockClient`.
+  static http.Client httpClient = http.Client();
+  static http.Client get _c => httpClient;
   static const _kSession = 'auth.session';
   static const _kPending = 'auth.bmPending';
   static const _kSynced = 'auth.bmSyncedAt';
@@ -329,6 +331,19 @@ class Account extends ChangeNotifier {
     _kSession,
     jsonEncode({'access': _access, 'refresh': _refresh, 'exp': _expiresAt, 'id': userId, 'email': email, 'role': role, 'admin': isAdmin}),
   );
+
+  /// Puts a fake staff session in memory (tests only — nothing is persisted).
+  @visibleForTesting
+  void debugSession({required String userId, required String email, String role = 'admin', bool admin = true}) {
+    _access = 'test-access';
+    _refresh = 'test-refresh';
+    _expiresAt = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600;
+    this.userId = userId;
+    this.email = email;
+    this.role = role;
+    isAdmin = admin;
+    notifyListeners();
+  }
 
   /// A valid access token (refreshes it when it is about to expire).
   Future<String> token() async {
