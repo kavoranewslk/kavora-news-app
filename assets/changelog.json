@@ -1,18 +1,24 @@
 {
   "2.3.0": {
     "si": [
-      "Kavora Studio දැන් ඇප් එක ඇතුළේම — පුවත් ලියන්න, සංස්කරණය කරන්න, කාලසටහන්ගත කරන්න, පළ කරන්න (owner ගිණුමට පමණි)",
-      "ජංගම දුරකථනයෙන්ම ප්‍රධාන රූපය — ගැලරිය, කැමරාව හෝ රූප පුස්තකාලයෙන්",
-      "පළ කළ වහාම දැනුම්දීමක් යැවීමේ හැකියාව",
-      "YouTube නාලිකා කළමනාකරු — සිරස්තල, විස්තර, tags, දෘශ්‍යතාව සහ thumbnail වෙනස් කිරීම",
-      "YouTube විශ්ලේෂණ, ස්වයංක්‍රීය නීති සහ ක්‍රියා ලොගය"
+      "Kavora ගිණුම — ඊමේල්/මුරපදයෙන් ඇතුළු වී සුරැකි පුවත්, සැකසුම් සහ කියවූ ඉතිහාසය ඕනෑම උපාංගයකින් (cloud sync)",
+      "Kavora හි ම ආරක්ෂක පරීක්ෂාව — නව ගිණුම් bots වලින් ආරක්ෂිතයි, පින්තූර ප්‍රශ්න නැත",
+      "දැනුම්දීම් පාලනය — විශේෂ පුවත් පමණක් / සියල්ල, කාණ්ඩ අනුව, සහ නිහඬ කාලය",
+      "වඩා හොඳ සෙවීම, ආලෝක/අඳුරු තේමා සහ කාණ්ඩ ටැබ් වැඩිදියුණු කිරීම්",
+      "මුරපදය අමතකද? ඊමේල් කේතයකින් නව මුරපදයක් · ගිණුම ඇප් එකෙන්ම මැකීමේ හැකියාව",
+      "ගිණුම් සැසිය උපාංගයේ ආරක්ෂිත keystore එකේ · ස්වයංක්‍රීය නිර්නාමික දෝෂ වාර්තා",
+      "Kavora කණ්ඩායම සඳහා ආරක්ෂිත පරිපාලක පුවරුව, Kavora Studio සහ YouTube කළමනාකරු ඇප් එක ඇතුළේම",
+      "දෝෂ නිවැරදි කිරීම් සහ කාර්ය සාධන වැඩිදියුණු කිරීම්"
     ],
     "en": [
-      "Kavora Studio inside the app — write, edit, schedule and publish stories (owner account only)",
-      "Cover images straight from the phone — gallery, camera or the media library",
-      "Send a push alert right after publishing",
-      "YouTube channel manager — edit titles, descriptions, tags, visibility and thumbnails",
-      "YouTube analytics, automation rules and the activity log"
+      "Kavora account — sign in with email/password; saved stories, settings and reading history on every device (cloud sync)",
+      "Kavora's own bot check — new accounts are protected, no picture puzzles",
+      "Alert controls — breaking-only or all news, by category, plus quiet hours",
+      "Better search, polished Light/Dark themes and category tabs",
+      "Forgot password? Reset with an emailed code · delete your account right from the app",
+      "Sign-in kept in the device's secure keystore · automatic anonymous crash reports",
+      "Secure admin panel, Kavora Studio and YouTube manager inside the app for the Kavora team",
+      "Bug fixes and performance improvements"
     ]
   },
   "2.2.0": {
