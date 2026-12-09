@@ -16,7 +16,7 @@ import 'src/ui/shell.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Disk.init();
-  String version = '2.2.0';
+  String version = '2.3.0';
   try {
     version = (await PackageInfo.fromPlatform()).version;
   } catch (_) {}

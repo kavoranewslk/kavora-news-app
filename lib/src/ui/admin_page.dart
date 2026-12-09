@@ -11,6 +11,9 @@ import '../format.dart';
 import '../i18n.dart';
 import '../models.dart';
 import '../state.dart';
+import '../studio/editor_page.dart';
+import '../studio/strings.dart';
+import '../studio/studio_page.dart';
 import 'actions.dart';
 import 'widgets.dart';
 
@@ -61,6 +64,11 @@ class _AdminPageState extends State<AdminPage> {
     } finally {
       if (mounted) setState(() => loading = false);
     }
+  }
+
+  Future<void> _openStudio(int tab) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StudioPage(initialTab: tab)));
+    if (mounted) _load();
   }
 
   void _snack(String m) => ScaffoldMessenger.of(context)
@@ -158,7 +166,12 @@ class _AdminPageState extends State<AdminPage> {
         ),
         actions: [
           IconButton(tooltip: tr('refresh', L), onPressed: loading ? null : _load, icon: const Icon(Icons.refresh_rounded)),
-          IconButton(tooltip: 'Kavora Studio', onPressed: () => openExternal('${K.site}/studio/'), icon: const Icon(Icons.open_in_new_rounded)),
+          IconButton(
+            key: const ValueKey('open-studio'),
+            tooltip: 'Kavora Studio',
+            onPressed: () => _openStudio(0),
+            icon: const Icon(Icons.dashboard_customize_rounded),
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -396,17 +409,31 @@ class _AdminPageState extends State<AdminPage> {
                 _title(tr('more_tools', L)),
                 _card([
                   ListTile(
-                    leading: const Icon(Icons.dashboard_customize_outlined),
+                    key: const ValueKey('studio-tile'),
+                    leading: const Icon(Icons.dashboard_customize_outlined, color: Brand.gold),
                     title: const Text('Kavora Studio'),
-                    subtitle: Text(tr('studio_hint', L)),
-                    trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-                    onTap: () => openExternal('${K.site}/studio/'),
+                    subtitle: Text(st('studio_hint2')),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _openStudio(0),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.edit_note_rounded),
+                    title: Text(st('st_new_article')),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const EditorPage())),
                   ),
                   ListTile(
                     leading: const Icon(Icons.smart_display_outlined, color: Color(0xFFFF0033)),
-                    title: const Text('YouTube Studio'),
+                    title: Text(st('st_yt_manager')),
+                    subtitle: Text(st('st_yt_manager_hint')),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _openStudio(3),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.language_rounded),
+                    title: Text(st('st_web_studio')),
                     trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-                    onTap: () => openExternal('https://studio.youtube.com/'),
+                    onTap: () => openExternal('${K.site}/studio/'),
                   ),
                 ]),
                 const SizedBox(height: 12),

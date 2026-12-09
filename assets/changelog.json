@@ -1,4 +1,26 @@
 {
+  "2.3.0": {
+    "si": [
+      "Kavora ගිණුම — ඊමේල්/මුරපදයෙන් ඇතුළු වී සුරැකි පුවත්, සැකසුම් සහ කියවූ ඉතිහාසය ඕනෑම උපාංගයකින් (cloud sync)",
+      "Kavora හි ම ආරක්ෂක පරීක්ෂාව — නව ගිණුම් bots වලින් ආරක්ෂිතයි, පින්තූර ප්‍රශ්න නැත",
+      "දැනුම්දීම් පාලනය — විශේෂ පුවත් පමණක් / සියල්ල, කාණ්ඩ අනුව, සහ නිහඬ කාලය",
+      "වඩා හොඳ සෙවීම, ආලෝක/අඳුරු තේමා සහ කාණ්ඩ ටැබ් වැඩිදියුණු කිරීම්",
+      "මුරපදය අමතකද? ඊමේල් කේතයකින් නව මුරපදයක් · ගිණුම ඇප් එකෙන්ම මැකීමේ හැකියාව",
+      "ගිණුම් සැසිය උපාංගයේ ආරක්ෂිත keystore එකේ · ස්වයංක්‍රීය නිර්නාමික දෝෂ වාර්තා",
+      "Kavora කණ්ඩායම සඳහා ආරක්ෂිත පරිපාලක පුවරුව, Kavora Studio සහ YouTube කළමනාකරු ඇප් එක ඇතුළේම",
+      "දෝෂ නිවැරදි කිරීම් සහ කාර්ය සාධන වැඩිදියුණු කිරීම්"
+    ],
+    "en": [
+      "Kavora account — sign in with email/password; saved stories, settings and reading history on every device (cloud sync)",
+      "Kavora's own bot check — new accounts are protected, no picture puzzles",
+      "Alert controls — breaking-only or all news, by category, plus quiet hours",
+      "Better search, polished Light/Dark themes and category tabs",
+      "Forgot password? Reset with an emailed code · delete your account right from the app",
+      "Sign-in kept in the device's secure keystore · automatic anonymous crash reports",
+      "Secure admin panel, Kavora Studio and YouTube manager inside the app for the Kavora team",
+      "Bug fixes and performance improvements"
+    ]
+  },
   "2.2.0": {
     "si": [
       "Kavora හි ම ආරක්ෂක පරීක්ෂාව — නව ගිණුම් bots වලින් ආරක්ෂිතයි, පින්තූර ප්‍රශ්න නැත",
