@@ -40,6 +40,7 @@ object KavoraNews {
   private const val SB = "https://vsxrvnhqafnvxsxaovuv.supabase.co"
   private const val KEY = "sb_publishable_Xl4zTylcAV3Yn-f-4CPRQg_wAluAiu7"
   const val CHANNEL = "breaking"
+  const val CHANNEL_QUIET = "quiet"
 
   @Volatile var pendingUrl: String? = null
   @Volatile var foreground = false
@@ -79,6 +80,8 @@ object KavoraNews {
     return JSONObject()
       .put("notify", p.getBoolean("notify", false))
       .put("notifyLang", p.getString("notifyLang", "all"))
+      .put("notifyKind", p.getString("notifyKind", "all"))
+      .put("quiet", p.getBoolean("quiet", false))
       .put("permission", perm)
       .toString()
   }
@@ -138,7 +141,7 @@ object KavoraNews {
   fun poll(c: Context) {
     val p = prefs(c)
     val last = p.getLong("lastId", 0L)
-    val q = "app_notifications?select=id,title,body,url,image,lang,kind,created_at&order=id.desc&limit=10" +
+    val q = "app_notifications?select=id,title,body,url,image,lang,kind,category,created_at&order=id.desc&limit=10" +
       (if (last > 0) "&id=gt.$last" else "")
     val arr = get(q)?.let { try { JSONArray(it) } catch (_: Exception) { null } } ?: return
     if (arr.length() == 0) return
@@ -154,12 +157,17 @@ object KavoraNews {
     refreshWidgets(c, true)
     if (!p.getBoolean("notify", false)) return
     val nl = p.getString("notifyLang", "all") ?: "all"
+    val breakingOnly = p.getString("notifyKind", "all") == "breaking"
+    val quiet = inQuietHours(p)
+    val cats = (p.getString("notifyCats", "") ?: "").split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
     items.sortedBy { it.optLong("id") }
       .filter { val l = str(it, "lang"); nl == "all" || l.isEmpty() || l == nl }
+      .filter { !breakingOnly || str(it, "kind") == "breaking" }
+      .filter { val cat = str(it, "category"); cats.isEmpty() || cat.isEmpty() || cats.contains(cat) }
       .takeLast(3)
       .forEach { o ->
         val l = listener
-        if (foreground && l != null) l(o.toString()) else notify(c, o)
+        if (foreground && l != null) l(o.toString()) else notify(c, o, silent = quiet)
       }
   }
 
@@ -179,24 +187,45 @@ object KavoraNews {
     return PendingIntent.getActivity(c, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
   }
 
-  fun notify(c: Context, o: JSONObject) {
+  /** Quiet hours (device local time): alerts still arrive, but without sound or vibration. */
+  fun inQuietHours(p: SharedPreferences): Boolean {
+    if (!p.getBoolean("quiet", false)) return false
+    val from = p.getInt("quietFrom", 22); val to = p.getInt("quietTo", 6)
+    val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    return if (from == to) false else if (from < to) h in from until to else h >= from || h < to
+  }
+
+  fun ensureQuietChannel(c: Context) {
+    if (Build.VERSION.SDK_INT < 26) return
+    val m = c.getSystemService(NotificationManager::class.java) ?: return
+    if (m.getNotificationChannel(CHANNEL_QUIET) != null) return
+    val ch = NotificationChannel(CHANNEL_QUIET, "Quiet hours · නිහඬ කාලය", NotificationManager.IMPORTANCE_LOW)
+    ch.description = "News alerts during your quiet hours (no sound)"
+    ch.setSound(null, null)
+    ch.enableVibration(false)
+    m.createNotificationChannel(ch)
+  }
+
+  fun notify(c: Context, o: JSONObject, silent: Boolean = false) {
     if (!permitted(c)) return
     ensureChannel(c)
+    if (silent) ensureQuietChannel(c)
     val id = (o.optLong("id") % Int.MAX_VALUE).toInt()
     val title = str(o, "title")
     val body = str(o, "body")
     val url = str(o, "url").ifEmpty { "/" }
-    val b = NotificationCompat.Builder(c, CHANNEL)
+    val b = NotificationCompat.Builder(c, if (silent) CHANNEL_QUIET else CHANNEL)
       .setSmallIcon(R.drawable.kavora_ic_notif)
+      .setSilent(silent)
       .setColor(0xFFC8102E.toInt())
       .setContentTitle(title)
       .setContentText(body)
       .setStyle(NotificationCompat.BigTextStyle().bigText(body))
       .setSubText(if (str(o, "kind") == "breaking") "⚡ Breaking" else null)
-      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setPriority(if (silent) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
       .setCategory(NotificationCompat.CATEGORY_MESSAGE)
       .setAutoCancel(true)
-      .setContentIntent(openIntent(c, url, id))
+      .setContentIntent(openIntent(c, url + (if (url.contains('?')) "&" else "?") + "ka=" + o.optLong("id"), id))
     val img = str(o, "image")
     if (img.isNotEmpty()) {
       bitmap(abs(img))?.let { bm ->

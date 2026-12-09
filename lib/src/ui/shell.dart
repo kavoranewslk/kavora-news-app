@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../api.dart';
 import '../config.dart';
 import '../i18n.dart';
 import '../models.dart';
@@ -149,17 +150,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   }
 
   Widget _page(int i) => switch (i) {
-        0 => HomePage(
-            key: _homeKey,
-            category: category,
-            onCategory: (c) => setState(() => category = c),
-            onSearch: () => _goTo(2),
-          ),
-        1 => const VideosPage(),
-        2 => ExplorePage(key: _exploreKey),
-        3 => const SavedPage(),
-        _ => const MorePage(),
-      };
+    0 => HomePage(key: _homeKey, category: category, onCategory: (c) => setState(() => category = c), onSearch: () => _goTo(2)),
+    1 => const VideosPage(),
+    2 => ExplorePage(key: _exploreKey),
+    3 => const SavedPage(),
+    _ => const MorePage(),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -194,21 +190,30 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       ],
     );
 
-    final body = Stack(children: [
-      stack,
-      AnimatedPositioned(
-        duration: const Duration(milliseconds: 380),
-        curve: Curves.easeOutCubic,
-        left: 12,
-        right: 12,
-        top: banner == null ? -160 : MediaQuery.paddingOf(context).top + 8,
-        child: banner == null ? const SizedBox.shrink() : _AlertBanner(banner!, onClose: () => setState(() => banner = null), onOpen: () {
-          final a = banner!;
-          setState(() => banner = null);
-          _openLink(a.url);
-        }),
-      ),
-    ]);
+    final body = Stack(
+      children: [
+        stack,
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 380),
+          curve: Curves.easeOutCubic,
+          left: 12,
+          right: 12,
+          top: banner == null ? -160 : MediaQuery.paddingOf(context).top + 8,
+          child: banner == null
+              ? const SizedBox.shrink()
+              : _AlertBanner(
+                  banner!,
+                  onClose: () => setState(() => banner = null),
+                  onOpen: () {
+                    final a = banner!;
+                    setState(() => banner = null);
+                    unawaited(Api.alertOpened(a.id));
+                    _openLink(a.url);
+                  },
+                ),
+        ),
+      ],
+    );
 
     return PopScope(
       canPop: false,
@@ -239,21 +244,25 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       },
       child: wide
           ? Scaffold(
-              body: Row(children: [
-                NavigationRail(
-                  selectedIndex: tab,
-                  onDestinationSelected: _select,
-                  labelType: NavigationRailLabelType.all,
-                  backgroundColor: cs.surfaceContainerLow,
-                  indicatorColor: Brand.red.withValues(alpha: .14),
-                  selectedIconTheme: const IconThemeData(color: Brand.red),
-                  leading: Padding(padding: const EdgeInsets.fromLTRB(0, 18, 0, 22), child: Image.asset('assets/brand/icon.png', width: 40)),
-                  groupAlignment: -0.9,
-                  destinations: [for (var i = 0; i < 5; i++) NavigationRailDestination(icon: icon(i, false), selectedIcon: icon(i, true), label: Text(dests[i].$3))],
-                ),
-                VerticalDivider(width: 1, color: cs.outlineVariant),
-                Expanded(child: body),
-              ]),
+              body: Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: tab,
+                    onDestinationSelected: _select,
+                    labelType: NavigationRailLabelType.all,
+                    backgroundColor: cs.surfaceContainerLow,
+                    indicatorColor: Brand.red.withValues(alpha: .14),
+                    selectedIconTheme: const IconThemeData(color: Brand.red),
+                    leading: Padding(padding: const EdgeInsets.fromLTRB(0, 18, 0, 22), child: Image.asset('assets/brand/icon.png', width: 40)),
+                    groupAlignment: -0.9,
+                    destinations: [
+                      for (var i = 0; i < 5; i++) NavigationRailDestination(icon: icon(i, false), selectedIcon: icon(i, true), label: Text(dests[i].$3)),
+                    ],
+                  ),
+                  VerticalDivider(width: 1, color: cs.outlineVariant),
+                  Expanded(child: body),
+                ],
+              ),
             )
           : Scaffold(
               body: body,
@@ -276,36 +285,53 @@ class _AlertBanner extends StatelessWidget {
   const _AlertBanner(this.a, {required this.onClose, required this.onOpen});
   @override
   Widget build(BuildContext context) => Dismissible(
-        key: ValueKey('alert-${a.id}'),
-        direction: DismissDirection.up,
-        onDismissed: (_) => onClose(),
-        child: Material(
-          color: Brand.red,
-          elevation: 10,
-          shadowColor: Colors.black54,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(16),
-            onTap: onOpen,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-              child: Row(children: [
-                Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
-                  child: const Icon(Icons.bolt_rounded, color: Brand.gold, size: 22),
+    key: ValueKey('alert-${a.id}'),
+    direction: DismissDirection.up,
+    onDismissed: (_) => onClose(),
+    child: Material(
+      color: Brand.red,
+      elevation: 10,
+      shadowColor: Colors.black54,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: const BoxDecoration(color: Colors.white24, shape: BoxShape.circle),
+                child: const Icon(Icons.bolt_rounded, color: Brand.gold, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      tr('breaking', L).toUpperCase(),
+                      style: const TextStyle(color: Brand.gold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .8),
+                    ),
+                    Text(
+                      a.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, height: 1.45),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(tr('breaking', L).toUpperCase(), style: const TextStyle(color: Brand.gold, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .8)),
-                    Text(a.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, height: 1.45)),
-                  ]),
-                ),
-                IconButton(onPressed: onClose, icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20)),
-              ]),
-            ),
+              ),
+              IconButton(
+                onPressed: onClose,
+                icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
+              ),
+            ],
           ),
         ),
-      );
+      ),
+    ),
+  );
 }

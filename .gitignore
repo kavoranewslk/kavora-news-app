@@ -53,3 +53,4 @@ app.*.map.json
 *.jks
 *.keystore
 key.properties
+verify/shots/

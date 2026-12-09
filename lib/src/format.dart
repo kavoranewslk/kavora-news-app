@@ -59,3 +59,9 @@ int compareVersions(String a, String b) {
   }
   return 0;
 }
+
+/// Quiet-hours check (hours 0–23, device local time). Wraps past midnight when from > to.
+bool isQuietHour(int hour, int from, int to) {
+  if (from == to) return false;
+  return from < to ? (hour >= from && hour < to) : (hour >= from || hour < to);
+}

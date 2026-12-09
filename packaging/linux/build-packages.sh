@@ -40,7 +40,7 @@ Version: $VERSION
 Architecture: $DEB_ARCH
 Maintainer: Kavora News <kavoranewslkofficial@gmail.com>
 Installed-Size: $SIZE_KB
-Depends: libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, libstdc++6, libc6 (>= 2.35)
+Depends: libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, libsecret-1-0, libstdc++6, libc6 (>= 2.35)
 Recommends: libnotify-bin
 Section: web
 Priority: optional
@@ -89,7 +89,7 @@ License:        Proprietary
 URL:            https://kavoranewslk.github.io
 BuildArch:      $RPM_ARCH
 AutoReqProv:    no
-Requires:       gtk3, glib2, libstdc++
+Requires:       gtk3, glib2, libsecret, libstdc++
 Obsoletes:      $NAME < 2.0.0
 
 %description

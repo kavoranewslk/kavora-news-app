@@ -218,13 +218,14 @@ class _ChipsHeader extends SliverPersistentHeaderDelegate {
   final ValueChanged<String?> onSelect;
   final double height;
   _ChipsHeader({required this.selected, required this.onSelect, required this.height});
+  final String _lang = L;
 
   @override
   double get minExtent => height;
   @override
   double get maxExtent => height;
   @override
-  bool shouldRebuild(_ChipsHeader o) => o.selected != selected;
+  bool shouldRebuild(_ChipsHeader o) => o.selected != selected || o._lang != _lang;
 
   @override
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {

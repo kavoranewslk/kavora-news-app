@@ -25,6 +25,7 @@ class ExplorePageState extends State<ExplorePage> {
   String query = '';
   bool searching = false;
   List<Article>? results;
+  String? filterCat;
   List<Article> trending = [];
 
   @override
@@ -54,6 +55,7 @@ class ExplorePageState extends State<ExplorePage> {
     final q = v.trim();
     setState(() {
       query = q;
+      filterCat = null;
       if (q.length < 2) {
         results = null;
         searching = false;
@@ -94,7 +96,11 @@ class ExplorePageState extends State<ExplorePage> {
             controller: ctrl,
             focusNode: focus,
             onChanged: _onChanged,
-            onSubmitted: _search,
+            onSubmitted: (v) {
+              debounce?.cancel();
+              AppState.I.addRecentSearch(v);
+              _search(v);
+            },
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               hintText: tr('search_hint', L),
@@ -121,15 +127,46 @@ class ExplorePageState extends State<ExplorePage> {
           : ListView(children: [
               Constrained(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  ListenableBuilder(
+                    listenable: AppState.I,
+                    builder: (context, _) {
+                      final recent = AppState.I.recentSearches;
+                      if (recent.isEmpty) return const SizedBox.shrink();
+                      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 16, 4, 4),
+                          child: Row(children: [
+                            Icon(Icons.history_rounded, size: 20, color: cs.onSurfaceVariant),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text(tr('recent_searches', L), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5))),
+                            TextButton(onPressed: AppState.I.clearRecentSearches, child: Text(tr('clear', L))),
+                          ]),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Wrap(spacing: 8, runSpacing: 8, children: [
+                            for (final q in recent)
+                              ActionChip(
+                                avatar: const Icon(Icons.north_west_rounded, size: 16),
+                                label: Text(q),
+                                onPressed: () {
+                                  ctrl.text = q;
+                                  ctrl.selection = TextSelection.collapsed(offset: q.length);
+                                  AppState.I.addRecentSearch(q);
+                                  _search(q);
+                                },
+                              ),
+                          ]),
+                        ),
+                      ]);
+                    },
+                  ),
                   SectionHeader(tr('categories', L)),
-                  GridView.count(
+                  GridView(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    crossAxisCount: cols,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    childAspectRatio: 1.9,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 92),
                     children: [for (final c in categories) _CatTile(c)],
                   ),
                   if (trending.isNotEmpty) ...[
@@ -146,8 +183,10 @@ class ExplorePageState extends State<ExplorePage> {
   Widget _results(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     if (searching) return const Center(child: CircularProgressIndicator());
-    final r = results ?? [];
-    if (r.isEmpty) return MessageView(icon: Icons.search_off_rounded, title: tr('no_results', L), body: '"$query"');
+    final all = results ?? [];
+    if (all.isEmpty) return MessageView(icon: Icons.search_off_rounded, title: tr('no_results', L), body: '"$query"');
+    final cats = <String>{for (final a in all) a.category}.toList();
+    final r = filterCat == null ? all : all.where((a) => a.category == filterCat).toList();
     return ListView.separated(
       itemCount: r.length + 1,
       separatorBuilder: (_, i) => i == 0 ? const SizedBox.shrink() : const Constrained(max: 860, child: Divider(indent: 16, endIndent: 16)),
@@ -156,7 +195,30 @@ class ExplorePageState extends State<ExplorePage> {
               max: 860,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                child: Text('${r.length} ${tr('results', L)}', style: TextStyle(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (cats.length > 1)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(children: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(label: Text('${tr('all', L)} · ${all.length}'), selected: filterCat == null, onSelected: (_) => setState(() => filterCat = null)),
+                        ),
+                        for (final c in cats)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              avatar: Icon(catOf(c).icon, size: 16, color: catOf(c).color),
+                              label: Text('${catOf(c).label(L)} · ${all.where((a) => a.category == c).length}'),
+                              selected: filterCat == c,
+                              onSelected: (_) => setState(() => filterCat = filterCat == c ? null : c),
+                            ),
+                          ),
+                      ]),
+                    ),
+                  if (cats.length > 1) const SizedBox(height: 10),
+                  Text('${r.length} ${tr('results', L)}', style: TextStyle(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
+                ]),
               ),
             )
           : Constrained(max: 860, child: ArticleTile(r[i - 1], section: 'search')),
@@ -179,12 +241,12 @@ class _CatTile extends StatelessWidget {
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoryPage(c.key))),
             child: Stack(children: [
               Positioned(right: -10, bottom: -14, child: Icon(c.icon, size: 74, color: Colors.white.withValues(alpha: .16))),
-              Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Icon(c.icon, color: Colors.white, size: 24),
-                  Text(c.label(L), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-                ]),
+              Positioned(left: 14, top: 12, child: Icon(c.icon, color: Colors.white, size: 24)),
+              Positioned(
+                left: 14,
+                right: 10,
+                bottom: 10,
+                child: Text(c.label(L), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16, height: 1.3)),
               ),
             ]),
           ),

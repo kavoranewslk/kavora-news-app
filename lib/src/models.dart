@@ -50,26 +50,38 @@ class Article {
   }
 
   Map<String, dynamic> toJson() => {
-        'slug': slug,
-        'title': title,
-        'summary': summary,
-        'lang': lang,
-        'category': category,
-        'image_url': image,
-        'image_caption': imageCaption,
-        'author_name': author,
-        'youtube_id': youtubeId,
-        'featured': featured,
-        'breaking': breaking,
-        'published_at': published.toIso8601String(),
-        'views': views,
-        if (body.isNotEmpty) 'body': body,
-      };
+    'slug': slug,
+    'title': title,
+    'summary': summary,
+    'lang': lang,
+    'category': category,
+    'image_url': image,
+    'image_caption': imageCaption,
+    'author_name': author,
+    'youtube_id': youtubeId,
+    'featured': featured,
+    'breaking': breaking,
+    'published_at': published.toIso8601String(),
+    'views': views,
+    if (body.isNotEmpty) 'body': body,
+  };
 
   Article withBody(String b) => Article(
-      slug: slug, title: title, summary: summary, lang: lang, category: category, image: image,
-      imageCaption: imageCaption, author: author, youtubeId: youtubeId, featured: featured,
-      breaking: breaking, published: published, views: views, body: b);
+    slug: slug,
+    title: title,
+    summary: summary,
+    lang: lang,
+    category: category,
+    image: image,
+    imageCaption: imageCaption,
+    author: author,
+    youtubeId: youtubeId,
+    featured: featured,
+    breaking: breaking,
+    published: published,
+    views: views,
+    body: b,
+  );
 
   String get url => 'https://kavoranewslk.github.io/news/$slug';
 
@@ -85,8 +97,16 @@ class Video {
   final String id, title, description, thumbnail, lang, category;
   final bool featured;
   final DateTime published;
-  const Video({required this.id, required this.title, this.description = '', this.thumbnail = '', this.lang = 'si',
-      this.category = '', this.featured = false, required this.published});
+  const Video({
+    required this.id,
+    required this.title,
+    this.description = '',
+    this.thumbnail = '',
+    this.lang = 'si',
+    this.category = '',
+    this.featured = false,
+    required this.published,
+  });
 
   factory Video.fromRow(Map<String, dynamic> r) {
     final id = _s(r['youtube_id']);
@@ -103,9 +123,15 @@ class Video {
     );
   }
   Map<String, dynamic> toJson() => {
-        'youtube_id': id, 'title': title, 'description': description, 'thumbnail': thumbnail, 'lang': lang,
-        'category': category, 'featured': featured, 'published_at': published.toIso8601String(),
-      };
+    'youtube_id': id,
+    'title': title,
+    'description': description,
+    'thumbnail': thumbnail,
+    'lang': lang,
+    'category': category,
+    'featured': featured,
+    'published_at': published.toIso8601String(),
+  };
   bool get isShort => title.contains('#Shorts') || title.contains('#shorts');
   String get cleanTitle => title.replaceAll(RegExp(r'\s*#[Ss]horts'), '').trim();
   String get watchUrl => isShort ? 'https://www.youtube.com/shorts/$id' : 'https://www.youtube.com/watch?v=$id';
@@ -118,28 +144,39 @@ class Comment {
   final DateTime created;
   const Comment({required this.id, required this.name, required this.body, this.parentId, this.staff = false, required this.created});
   factory Comment.fromRow(Map<String, dynamic> r) => Comment(
-        id: _s(r['id']),
-        name: _s(r['name']),
-        body: _s(r['body']),
-        parentId: r['parent_id'] == null ? null : _s(r['parent_id']),
-        staff: r['is_staff'] == true,
-        created: _date(r['created_at']),
-      );
+    id: _s(r['id']),
+    name: _s(r['name']),
+    body: _s(r['body']),
+    parentId: r['parent_id'] == null ? null : _s(r['parent_id']),
+    staff: r['is_staff'] == true,
+    created: _date(r['created_at']),
+  );
 }
 
 class Alert {
   final int id;
-  final String title, body, url, image, lang, kind;
+  final String title, body, url, image, lang, kind, category;
   final DateTime created;
-  const Alert({required this.id, required this.title, this.body = '', this.url = '/', this.image = '', this.lang = '', this.kind = '', required this.created});
+  const Alert({
+    required this.id,
+    required this.title,
+    this.body = '',
+    this.url = '/',
+    this.image = '',
+    this.lang = '',
+    this.kind = '',
+    this.category = '',
+    required this.created,
+  });
   factory Alert.fromRow(Map<String, dynamic> r) => Alert(
-        id: (r['id'] as num?)?.toInt() ?? 0,
-        title: _s(r['title']),
-        body: _s(r['body']),
-        url: _s(r['url']).isEmpty ? '/' : _s(r['url']),
-        image: _s(r['image']),
-        lang: _s(r['lang']),
-        kind: _s(r['kind']),
-        created: _date(r['created_at']),
-      );
+    id: (r['id'] as num?)?.toInt() ?? 0,
+    title: _s(r['title']),
+    body: _s(r['body']),
+    url: _s(r['url']).isEmpty ? '/' : _s(r['url']),
+    image: _s(r['image']),
+    lang: _s(r['lang']),
+    kind: _s(r['kind']),
+    category: _s(r['category']),
+    created: _date(r['created_at']),
+  );
 }

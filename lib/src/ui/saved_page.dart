@@ -2,9 +2,11 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../account.dart';
 import '../config.dart';
 import '../i18n.dart';
 import '../state.dart';
+import 'account_ui.dart';
 import 'widgets.dart';
 
 class SavedPage extends StatelessWidget {
@@ -17,6 +19,21 @@ class SavedPage extends StatelessWidget {
         appBar: AppBar(
           title: Text(tr('saved', L)),
           toolbarHeight: 60,
+          actions: [
+            ListenableBuilder(
+              listenable: Account.I,
+              builder: (context, _) {
+                final a = Account.I;
+                if (a.syncing) {
+                  return const Padding(padding: EdgeInsets.all(14), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.2)));
+                }
+                return a.signedIn
+                    ? IconButton(tooltip: tr('sync_now', L), icon: const Icon(Icons.cloud_done_outlined), onPressed: () => syncNow(context))
+                    : IconButton(tooltip: tr('sign_in_to_sync', L), icon: const Icon(Icons.cloud_off_outlined), onPressed: () => showSignInSheet(context));
+              },
+            ),
+            const SizedBox(width: 4),
+          ],
           bottom: TabBar(
             indicatorColor: Brand.red,
             labelColor: Theme.of(context).colorScheme.primary,
@@ -30,7 +47,11 @@ class SavedPage extends StatelessWidget {
             final s = AppState.I;
             return TabBarView(children: [
               s.saved.isEmpty
-                  ? MessageView(icon: Icons.bookmarks_outlined, title: tr('saved_empty', L), body: tr('saved_empty_hint', L))
+                  ? MessageView(
+                      icon: Icons.bookmarks_outlined,
+                      title: tr('saved_empty', L),
+                      body: Account.I.signedIn ? tr('saved_empty_hint', L) : '${tr('saved_empty_hint', L)}\n${tr('sign_in_to_sync', L)}',
+                    )
                   : ListView.separated(
                       padding: const EdgeInsets.only(bottom: 30),
                       itemCount: s.saved.length,

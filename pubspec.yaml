@@ -1,7 +1,7 @@
 name: kavora_news
 description: "Kavora News — Sri Lanka news in Sinhala and English"
 publish_to: 'none'
-version: 2.0.0+2000000
+version: 2.3.0+2030000
 
 environment:
   sdk: ^3.14.0
@@ -22,6 +22,8 @@ dependencies:
   flutter_local_notifications: ^23.0.4
   material_ui: ^1.13.0
   webview_flutter_android: ^4.14.1
+  flutter_secure_storage: ^11.2.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
@@ -79,7 +81,7 @@ msix_config:
   # Replace with the "Package/Identity/Publisher" value from Partner Center when publishing to the Store.
   publisher: CN=Kavora News
   identity_name: lk.kavoranews.app
-  msix_version: 2.0.0.0
+  msix_version: 2.1.0.0
   logo_path: assets/brand/desktop.png
   languages: si-LK, en-US
   capabilities: internetClient

@@ -75,6 +75,20 @@ class MainActivity : FlutterActivity() {
         result.success(null)
       }
       "notifyPermission" -> result.success(KavoraNews.permissionState(this))
+      "setAlertPrefs" -> {
+        p.edit()
+          .putString("notifyKind", if (call.argument<String>("kind") == "breaking") "breaking" else "all")
+          .putBoolean("quiet", call.argument<Boolean>("quiet") ?: false)
+          .putInt("quietFrom", call.argument<Int>("from") ?: 22)
+          .putInt("quietTo", call.argument<Int>("to") ?: 6)
+          .putString("notifyCats", (call.argument<String>("cats") ?: "").take(400))
+          .also { e ->
+            val lang = call.argument<String>("lang")
+            if (lang == "si" || lang == "en" || lang == "all") e.putString("notifyLang", lang)
+          }
+          .apply()
+        result.success(null)
+      }
       "setNotify" -> {
         val on = call.argument<Boolean>("enabled") ?: false
         val lang = call.argument<String>("lang") ?: "all"
